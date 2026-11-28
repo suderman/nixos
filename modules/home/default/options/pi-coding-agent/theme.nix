@@ -58,7 +58,7 @@
   };
 in {
   config = lib.mkIf cfg.enable {
-    # Preserve writable Pi theme files; bootstrap leaves this generated entry alone.
+    # Preserve writable Pi theme files; june harness apply leaves this generated entry alone.
     home.activation.piStylixTheme = lib.mkIf config.stylix.enable (
       lib.hm.dag.entryAfter ["writeBoundary"] ''
         $DRY_RUN_CMD ${lib.getExe piStylixTheme}
