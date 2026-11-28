@@ -1336,11 +1336,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795887486,
-        "narHash": "sha256-YH6SCcwukVCEhxkRpDtMfR0k3w8uymY4vshRroPg+rY=",
+        "lastModified": 1795890131,
+        "narHash": "sha256-zV8hW1zt8+pFy3FL8TD9A0UCrIxBVYuOT7cSV5mIfj0=",
         "owner": "suderman",
         "repo": "june",
-        "rev": "1a786c96afebd1b0e7f0c4bfe3fc517ac3eadd07",
+        "rev": "77fff6032b1a9575c06d43056d0f916a8ad8b8d8",
         "type": "github"
       },
       "original": {
