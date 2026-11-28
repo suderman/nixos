@@ -11,13 +11,7 @@
 
   agentDir = ".pi/agent";
 
-  piDcpPackageFix = pkgs.self.mkScript {
-    name = "pi-fix-dcp-package";
-    path = [pkgs.coreutils pkgs.jq];
-    text = builtins.readFile "${flake.inputs.agents}/pi/fix-dcp-package";
-  };
-
-  # Load secrets and fix extension metadata without changing native runtime paths.
+  # Load secrets without changing native runtime paths.
   pi-init = pkgs.self.mkScript {
     name = "pi";
     path = [pkgs.systemd];
@@ -25,7 +19,6 @@
       # bash
       ''
         pi_dir="''${PI_CODING_AGENT_DIR:-$HOME/${agentDir}}"
-        ${lib.getExe piDcpPackageFix}
 
         if systemctl --user --quiet is-enabled pi-coding-agent-env.service 2>/dev/null; then
           systemctl --user restart pi-coding-agent-env.service || true
@@ -36,7 +29,7 @@
         [[ -f "$pi_dir/.env.local" ]] && . "$pi_dir/.env.local"
         set +a
 
-        exec ${perSystem.agents.pi}/bin/pi "$@"
+        exec ${perSystem.self.pi}/bin/pi "$@"
       '';
   };
 in {

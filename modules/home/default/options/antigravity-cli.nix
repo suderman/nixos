@@ -9,7 +9,7 @@
   cfg = config.programs.antigravity-cli;
 in {
   config = lib.mkIf cfg.enable {
-    programs.antigravity-cli.package = lib.mkDefault perSystem.agents.antigravity-cli;
+    programs.antigravity-cli.package = lib.mkDefault perSystem.llm-agents.antigravity-cli;
 
     # Prefer the managed CLI over an older nix profile install. Where June keeps numbered logins she holds the agy name
     # in ~/.local/bin, and her wrappers run this launcher from ~/.local/libexec/june.
@@ -33,7 +33,7 @@ in {
       });
     };
 
-    # Keep auth and sessions private. The CLI and agents apply own their writable configuration.
+    # Keep auth and sessions private. The CLI and june harness apply own their writable configuration.
     persist.storage.directories = [
       {
         directory = ".gemini";

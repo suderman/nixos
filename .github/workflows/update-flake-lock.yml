@@ -51,7 +51,6 @@ jobs:
 
           # Emacs takes pins as an input.
           { update pins update-pins.yml; update emacs update-flake-lock.yml; } &
-          update agents update-flake-lock.yml &
           if [[ "$(TZ=America/Edmonton date +%u)" == 7 ]]; then
             update neovim update-flake-lock.yml &
           fi

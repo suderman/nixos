@@ -21,7 +21,7 @@
         [[ -f "$OPENCODE_DIR/.env.local" ]] && . "$OPENCODE_DIR/.env.local"
         set +a
 
-        exec ${perSystem.agents.opencode}/bin/opencode "$@"
+        exec ${perSystem.llm-agents.opencode}/bin/opencode "$@"
       '';
   };
 in {

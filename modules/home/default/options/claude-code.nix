@@ -25,9 +25,9 @@
   '';
 in {
   config = lib.mkIf cfg.enable {
-    programs.claude-code.package = lib.mkDefault perSystem.agents.claude-code;
+    programs.claude-code.package = lib.mkDefault perSystem.llm-agents.claude-code;
 
-    # Keep settings and login state writable and owned by Claude and agents apply.
+    # Keep settings and login state writable and owned by Claude and june harness apply.
     persist.storage = {
       directories = [
         {

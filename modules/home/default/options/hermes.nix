@@ -23,7 +23,7 @@ in {
     enable = lib.mkEnableOption "Hermes CLI";
     package = lib.mkOption {
       type = lib.types.package;
-      default = perSystem.agents.hermes-agent;
+      default = perSystem.llm-agents.hermes-agent;
       description = "Stock Hermes package.";
     };
     camofoxUrl = lib.mkOption {

@@ -1,7 +1,6 @@
 # programs.agents.enable = true;
 {
   config,
-  flake,
   lib,
   pkgs,
   ...
@@ -25,7 +24,8 @@
     '';
   };
 in {
-  imports = [flake.inputs.agents.homeManagerModules.agents];
+  # June deploys the checkout's declared config (june harness apply); this only provides the checkout.
+  options.programs.agents.enable = lib.mkEnableOption "the writable ~/.agents checkout of declared harness config";
 
   config = lib.mkIf cfg.enable {
     persist.storage.directories = [".agents"];

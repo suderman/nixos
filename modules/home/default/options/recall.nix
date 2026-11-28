@@ -126,7 +126,7 @@ in {
               "\"RECALL_AUTHOR=${cfg.nightly.author}\""
               "RECALL_RELOCATION_MAP=${home}/relocation.json"
               "RECALL_NODE_EXECUTABLE=${pkgs.nodejs-slim}/bin/node"
-              "RECALL_PI_SDK=${perSystem.agents.pi}/lib/node_modules/@earendil-works/pi-coding-agent/dist/index.js"
+              "RECALL_PI_SDK=${perSystem.self.pi}/lib/node_modules/@earendil-works/pi-coding-agent/dist/index.js"
             ]
             ++ lib.optional (config.home.sessionVariables ? NOTMUCH_CONFIG)
             "NOTMUCH_CONFIG=${toString config.home.sessionVariables.NOTMUCH_CONFIG}";

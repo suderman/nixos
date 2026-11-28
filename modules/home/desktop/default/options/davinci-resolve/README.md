@@ -115,12 +115,12 @@ with external scripting set to Local, like the AAC watcher.
 
 The `suderman/agents` repository declares the server for Pi and Claude Code as
 `davinci-resolve`. It deploys only on hosts where `davinci-resolve-mcp` is on
-`PATH`, so run `agents apply` after enabling or disabling this option.
+`PATH`, so run `june harness apply` after enabling or disabling this option.
 
 Ignore Resolve's "AI Assistants" setup. It writes the package's store path
 into `~/.claude.json`, which fails outside the FHS wrapper and goes stale after
-every Resolve update. If someone presses it, the next `agents apply` removes
-that entry, and `agents doctor` reports it until then.
+every Resolve update. If someone presses it, the next `june harness apply`
+removes that entry, and `june harness doctor` reports it until then.
 
 ## Export
 

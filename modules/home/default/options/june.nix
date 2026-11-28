@@ -51,7 +51,7 @@ in {
 
     (lib.mkIf (cfg.daemon.enable || cfg.accounts.enable) {
       # Conversation state, and on account hosts the numbered harness logins (june accounts); never synced, since
-      # Syncthing would copy a live SQLite WAL. config.json and AGENTS.md come from agents apply, which replaces them by
+      # Syncthing would copy a live SQLite WAL. config.json and AGENTS.md come from june harness apply, which replaces them by
       # rename, so the directory persists, not the files; the account counts are in config.json.
       persist.storage.directories = [
         ".config/june"

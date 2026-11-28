@@ -107,9 +107,14 @@
     pins.url = "github:suderman/pins";
     pins.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Personal agent packages and configuration
+    # Coding agent packages
+    # <https://github.com/numtide/llm-agents.nix>
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
+    # Jon's declared harness config, read here only for Pi's theme template; June deploys it
     # <https://github.com/suderman/agents>
     agents.url = "github:suderman/agents";
+    agents.flake = false;
 
     # Recall capture and archive CLI.
     recall.url = "github:suderman/recall/main";
