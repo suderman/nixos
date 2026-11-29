@@ -38,7 +38,12 @@
   # Moonlight is the way in; noVNC (vnc-june.bot) is the browser fallback.
   services.sunshine = {
     enable = true;
-    settings.encoder = "vaapi";
+    settings = {
+      encoder = "vaapi";
+      # hevc_vaapi aborts Sunshine (FFmpeg hw_base_encode_pick_next) about a
+      # second into every stream; H.264 streams fine, so offer only that.
+      hevc_mode = 1;
+    };
   };
 
   # Snapshots and backups
