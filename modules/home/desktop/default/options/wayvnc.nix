@@ -1,7 +1,9 @@
 # services.wayvnc.enable = true;
 # This desktop in a browser: wayvnc on localhost, noVNC beside it, and Traefik in
 # front as vnc-USER.HOST (the NixOS module of the same name). Logins are the
-# user's own password through PAM, encrypted with RSA-AES, which noVNC speaks.
+# user's own password through PAM. noVNC speaks none of wayvnc's RSA-AES types
+# (5 and 129), so relaxed encryption adds Apple's ARD login (30) for it; the
+# browser leg is TLS through Traefik and wayvnc listens only on loopback.
 {
   config,
   lib,
@@ -26,6 +28,7 @@ in {
         port = 5900 + config.home.portOffset;
         enable_auth = true;
         enable_pam = true;
+        relax_encryption = true;
         rsa_private_key_file = rsaKey;
       };
     };
