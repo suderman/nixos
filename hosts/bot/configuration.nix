@@ -20,6 +20,7 @@
 
   # June's always-on computer, wired at home
   networking.domain = "home";
+  services.tailscale.preferLocalRoute = "10.1.0.0/16";
 
   # Her desktop starts at boot without waiting for a password. A DisplayPort
   # dummy plug gives Hyprland its only output.

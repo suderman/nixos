@@ -46,7 +46,8 @@ in {
     systemd.user.services.novnc = {
       Unit = {
         Description = "noVNC browser client for wayvnc";
-        After = ["wayvnc.service"];
+        # Explicit ordering after the target keeps it from adding the reverse
+        After = [cfg.systemdTarget "wayvnc.service"];
         PartOf = [cfg.systemdTarget];
       };
       Service = {

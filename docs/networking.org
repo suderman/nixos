@@ -156,8 +156,7 @@ not =kit.tail=.
 Hub and Kit both advertise the exact =10.1.0.0/16= prefix. Tailscale keeps one
 as a standby and fails over when the active router disconnects. Both routes must
 remain approved in the Tailscale admin console. The fixed home hosts Hub, Kit,
-Lux, and Pow set =services.tailscale.preferLocalRoute = "10.1.0.0/16"=; Bot is
-meant to match them but does not set it yet. The rule lets the main routing
+Lux, Pow, and Bot set =services.tailscale.preferLocalRoute = "10.1.0.0/16"=. The rule lets the main routing
 table win over an accepted copy of the same route from the active subnet router.
 Without that policy rule, a standby router can send replies to local clients
 back through the active router and make its LAN services unreachable.

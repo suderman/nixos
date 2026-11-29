@@ -25,9 +25,10 @@
   # Only kit archives old finished Org headings, so Syncthing sees one writer.
   programs.emacs.archiveOrg = true;
 
-  # Only kit follows hc events for agent notices; its core has cog and lux added.
+  # Only kit follows hc events for agent notices; its core has cog, lux, and
+  # June's account on bot added.
   programs.june.notify.watch = true;
-  services.herdr.machines = ["cog" "lux"];
+  services.herdr.machines = ["cog" "lux" "june@bot"];
 
   # Programs
   programs.davinci-resolve = {

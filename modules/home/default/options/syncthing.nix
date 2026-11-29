@@ -51,6 +51,9 @@ in {
       tray.enable = false;
       package = pkgs.unstable.syncthing;
 
+      # syncthing-init reaches the API here; ExecStart below serves it on all addresses
+      guiAddress = "127.0.0.1:${toPort webguiPort}";
+
       # Allow devices & folders to be managed via webui
       overrideDevices = false;
       overrideFolders = false;
