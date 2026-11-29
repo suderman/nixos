@@ -56,7 +56,8 @@ case ${1-} in
     # A core that does not answer is no evidence the space closed.
     live=$(HC_SOCKET=$socket hc ls --json --label "herdr.space=$space" 2>/dev/null |
       jq -r '[.terminals[]? | select(.state == "live")] | length') || continue
-    [[ $live == 0 ]] && stop_daemon "$name"
+    # Not `[[ ]] && stop`: a live last space would become the exit status.
+    if [[ $live == 0 ]]; then stop_daemon "$name"; fi
   done
   exit
   ;;
