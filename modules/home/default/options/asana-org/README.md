@@ -78,9 +78,11 @@ PYTHONPYCACHEPREFIX=/tmp/asana-org-pycache python3 -m py_compile \
 nix fmt -- modules/home/default/options/asana-org/default.nix \
   modules/home/default/options/asana-org/asana-org.py \
   hosts/kit/users/jon/asana-org.nix
-nix eval 'path:.#nixosConfigurations.kit.config.system.build.toplevel.outPath'
+nix eval '.#nixosConfigurations.kit.config.system.build.toplevel.outPath'
 ```
 
-Use `path:.` while files are untracked so Nix includes them. After activation,
-the user can run `asana-org` twice; the second run should report no changes.
+Git flakes omit untracked files, so mark new files with `git add -N` first. Do
+not use raw `path:.` in this checkout: it includes ignored Sim disks and private
+keys. After activation, the user can run `asana-org` twice; the second run
+should report no changes.
 Do not run a live sync until the user has populated and rekeyed the secret.

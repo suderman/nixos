@@ -152,7 +152,7 @@ the real host.
 ## Keyboard Bindings
 
 These are largely assigned within
-[Hyprland](https://wiki.hypr.land/Configuring/Binds) but with a few handled by
+[Hyprland](https://wiki.hypr.land/configuring/core/binds/) but with a few handled by
 [keyd](https://github.com/rvaiya/keyd). I prefer an Apple-style keyboard layout
 with the `Super` key directly next to `Space`. My
 [HHKB](https://happyhackingkb.com) keyboard supports this layout and keyd can

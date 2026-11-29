@@ -31,7 +31,8 @@ udev metadata, so NVMe enumeration changes do not change the policy.
 
 - Kit monitors boot/main plus data and game. Data includes `/home/jon/data` and
   Ollama. Main and boot are monitored but never automatically unmounted.
-- Bot monitors boot/main plus its SATA data disk, including `/home/june/data`.
+- Bot monitors boot/main plus its SATA data disk, including `/home/june/data`
+  and `/home/june/media`.
 - Lux monitors boot/main plus data and pool. Data failure stops its Immich
   server container and Backblaze container. Pool failure stops Backblaze, Samba's
   file server, and NFS exports. Docker itself and unrelated containers remain up.

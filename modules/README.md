@@ -125,9 +125,9 @@ with the following options:
 
 ```nix
 # All hostnames this host can be reached at
-config.networking.homeNames = ["kit" "kit.home" "kit.tail"];
+config.networking.hostNames = ["kit" "kit.home" "kit.tail"];
 
-# Primary IP address this host can be reached at";
+# Primary IP address this host can be reached at
 config.networking.address = "10.1.0.6";
 
 # All IP addresses this host can be reached at
@@ -159,7 +159,7 @@ config.home.localStorePath = [
 # Lookup uid from flake.users.<name>.uid
 config.home.uid = 1000;
 
-# Calculated offet added to ports (uid - 1000)
+# Calculated offset added to ports (uid - 1000)
 config.home.portOffset = 0;
 ```
 

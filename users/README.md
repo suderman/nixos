@@ -10,7 +10,7 @@ This tree is the source of truth for user-level identity material:
 - generated SSH public key in `id_ed25519.pub`
 - generated age public key in `id_age.pub`
 
-Examples in this repo include both normal login users (`jon`, `ness`, `bot`) and
+Examples in this repo include both normal login users (`jon`, `ness`, `june`) and
 system users (`root`, `btrbk`, `beszel`).
 
 ## How it is consumed

@@ -1,5 +1,8 @@
 # Nest network
 
+Retired. This zone is no longer in use; its notes and IP map stay here for
+reference only.
+
 - `10.3.0.1` RT-AC66U - Asuswrt-Merlin 380.70
 
 ## Router Configuration

@@ -54,13 +54,13 @@
 <details>
 <summary><b>System</b></summary>
 
-|                        | https://10.2.0.1:8443/Advanced_System_Content.asp                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| Router Login Name      | `suderman`                                                                                       |
-| Enable SSH             | `LAN only`                                                                                       |
-| SSH server port        | `22`                                                                                             |
-| SSH Authentication key | [secrets/keys/default.nix](https://github.com/suderman/nixos/blob/main/secrets/keys/default.nix) |
-| Authentication Method  | `HTTPS`                                                                                          |
-| HTTPS Lan port         | `8443`                                                                                           |
+|                        | https://10.2.0.1:8443/Advanced_System_Content.asp          |
+| ---------------------- | ---------------------------------------------------------- |
+| Router Login Name      | `suderman`                                                 |
+| Enable SSH             | `LAN only`                                                 |
+| SSH server port        | `22`                                                       |
+| SSH Authentication key | [users/jon/id_ed25519.pub](../../users/jon/id_ed25519.pub) |
+| Authentication Method  | `HTTPS`                                                    |
+| HTTPS Lan port         | `8443`                                                     |
 
 </details>

@@ -12,6 +12,10 @@
   ([hub](https://github.com/suderman/nixos/tree/main/hosts/hub))
 - `100.67.76.42` 2024 FormD T1 Desktop - NixOS
   ([kit](https://github.com/suderman/nixos/tree/main/hosts/kit))
+- `100.90.63.125` 2021 Intel NUC - NixOS
+  ([lux](https://github.com/suderman/nixos/tree/main/hosts/lux))
+- `100.112.209.22` Linode VPS - NixOS
+  ([dot](https://github.com/suderman/nixos/tree/main/hosts/dot))
 - `100.76.94.96` 2018 Thinkpad T480s - NixOS
   ([wit](https://github.com/suderman/nixos/tree/main/hosts/wit))
 - `100.93.245.77` 2020 MacBook Air - macOS

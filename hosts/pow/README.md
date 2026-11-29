@@ -8,7 +8,7 @@
     <td>
       <ul>
         <li>2009 Mac Pro 4,1 (flashed to 5,1) <a target="_blank" href="https://support.apple.com/en-ca/112590">↗️</a></li>
-        <li>Intel Xeon X5570 @ 3.06GHz x2</li>
+        <li>Intel Xeon X5570 @ 2.93GHz x2</li>
         <li>AMD Sapphire NITRO+ RX 580 8GB GPU <a target="_blank" href="https://www.amazon.ca/dp/B071QX74F9">↗️</a></li>
         <li>8GB DDR3-1066 ECC Registered DIMM memory (x4)</li>
         <li>2GB DDR3-1066 ECC Registered DIMM memory (x4)</li>
