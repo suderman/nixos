@@ -1,12 +1,23 @@
 # bot 🤖
 
-- Dell OptiPlex 5080 Micro (10th-gen Core i5, 6 cores, 12 threads)
-- 32GB memory
-- 512GB Kioxia BG4 NVMe storage (system disk)
-- 500GB WD Blue SATA SSD storage (data disk)
-- Intel UHD 630 graphics
-- DisplayPort dummy plug as its only display
-- 7-inch 1024x600 touchscreen (on order)
+<table>
+  <tr>
+    <td>
+      <img alt="bot, a Dell OptiPlex 5080 Micro mini PC" width="200" src="../../docs/images/bot.png" />
+    </td>
+  <td>
+    <ul>
+      <li>Dell OptiPlex 5080 Micro (10th-gen Core i5, 6 cores, 12 threads)</li>
+      <li>32GB memory</li>
+      <li>512GB Kioxia BG4 NVMe storage (system disk)</li>
+      <li>500GB WD Blue SATA SSD storage (data disk)</li>
+      <li>Intel UHD 630 graphics</li>
+      <li>DisplayPort dummy plug as its only display</li>
+      <li>7-inch 1024x600 touchscreen (on order)</li>
+    </ul>
+  </td>
+  </tr>
+</table>
 
 June's own always-on desktop, sitting at home. It is joining the fleet.
 
