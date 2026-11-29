@@ -44,4 +44,13 @@
   programs.pi-coding-agent.enable = true;
   programs.herdr.enable = true;
   programs.june.accounts.enable = true;
+
+  # Her daemon, installed ahead of the move from kit but not started while kit's
+  # still runs there with Telegram. At cutover: drop this WantedBy override,
+  # enable telegram and remote, and point daemonHost here.
+  programs.june = {
+    daemon.enable = true;
+    apiKeys = ../../kit/users/jon/june-env.age;
+  };
+  systemd.user.services.june.Install.WantedBy = lib.mkForce [];
 }
