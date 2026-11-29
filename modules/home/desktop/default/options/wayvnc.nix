@@ -33,6 +33,13 @@ in {
       };
     };
 
+    # Draw the pointer into the frames: Hyprland's separate cursor capture
+    # sends noVNC no visible cursor. Restart when the config file changes.
+    systemd.user.services.wayvnc = {
+      Unit.X-Restart-Triggers = [config.xdg.configFile."wayvnc/config".source];
+      Service.ExecStart = lib.mkForce ["${lib.getExe cfg.package} --render-cursor"];
+    };
+
     # wayvnc needs the RSA key before it starts; make one the first time.
     systemd.user.services.wayvnc.Service.ExecStartPre = lib.getExe (pkgs.self.mkScript {
       name = "wayvnc-rsa-key";
