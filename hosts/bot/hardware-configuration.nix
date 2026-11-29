@@ -1,4 +1,5 @@
-# Provisional for the Dell OptiPlex 5080 Micro until it is installed. Replace with
+# Dell OptiPlex 5080 Micro. Its installer's detection (2026-11-28) found these
+# same kernel modules:
 # sudo nixos-generate-config --no-filesystems --show-hardware-config 2>/dev/null | alejandra -q
 {
   config,

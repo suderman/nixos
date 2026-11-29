@@ -8,9 +8,10 @@
     # hdd2 = "REPLACE_WITH_ID_4";
   };
 
-  # Create named disk attr if name found in disks list OR if disks is empty list
+  # Create named disk attr if it has a device id and is in the disks list OR
+  # the disks list is empty; disks commented out of dev are skipped
   disk = name: partitions:
-    if disks == [] || (builtins.hasAttr name dev && builtins.elem name disks)
+    if builtins.hasAttr name dev && (disks == [] || builtins.elem name disks)
     then {
       "${name}" = {
         type = "disk";

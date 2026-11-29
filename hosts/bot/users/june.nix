@@ -26,8 +26,10 @@
   # Browser fallback for devices without Moonlight
   services.wayvnc.enable = true;
 
-  # Jon's org, media, and profile folders
+  # Jon's org, media, and profile folders. The data disk supplies ~/media as a
+  # bind mount, not main-disk impermanence scratch.
   services.syncthing.enable = true;
+  home.directories.MEDIA.persist = lib.mkForce null;
 
   # Workers, each harness logged in by Jon on this desktop
   programs.agents.enable = true;

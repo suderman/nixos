@@ -23,7 +23,7 @@ collapse to the SSD, Btrfs, Docker, or Sunshine without further evidence.
 
 ## Filesystem policy
 
-Kit, Lux, Pow, and Eve opt into the same module. `services.storage-health.volumes`
+Kit, Lux, Pow, Eve, and Bot opt into the same module. `services.storage-health.volumes`
 declares each filesystem's primary mount, all mount aliases, expected logical
 backing devices, and any dependent services. Devices default to the existing
 `fileSystems` declaration. Controller names and UUIDs come from sysfs and cached
@@ -31,6 +31,7 @@ udev metadata, so NVMe enumeration changes do not change the policy.
 
 - Kit monitors boot/main plus data and game. Data includes `/home/jon/data` and
   Ollama. Main and boot are monitored but never automatically unmounted.
+- Bot monitors boot/main plus its SATA data disk, including `/home/june/data`.
 - Lux monitors boot/main plus data and pool. Data failure stops its Immich
   server container and Backblaze container. Pool failure stops Backblaze, Samba's
   file server, and NFS exports. Docker itself and unrelated containers remain up.

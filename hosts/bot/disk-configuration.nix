@@ -2,7 +2,8 @@
   # Named disk devices
   # lsblk -o ID-LINK,NAME,FSTYPE,LABEL,SIZE,FSUSE%,MOUNTPOINTS --tree=ID-LINK
   dev = {
-    ssd1 = "REPLACE_WITH_SYSTEM_DISK_ID"; # 1 TB NVMe system disk, set at install
+    ssd1 = "nvme-eui.01000000000000008ce38e040176aebd"; # 512 GB Kioxia BG4 NVMe, system disk
+    ssd2 = "wwn-0x5001b448b6e2c73e"; # 500 GB WD Blue SATA, data disk
   };
 
   # Create named disk attr if name found in disks list OR if disks is empty list
@@ -32,7 +33,7 @@
   };
 
   # Extended mount options to support automount
-  automount = mountpoint: {
+  automount = mountpoint: deviceTimeout: {
     inherit mountpoint;
     mountOptions =
       (mount null).mountOptions
@@ -40,7 +41,7 @@
         "noauto" # do not mount on boot
         "nofail" # continue boot even if disk is missing
         "x-systemd.automount" # create automount unit to mount when accessed
-        "x-systemd.device-timeout=1ms" # assume device is already plugged in and do not wait
+        "x-systemd.device-timeout=${deviceTimeout}" # wait for the device before failing mount dependencies
         "x-systemd.idle-timeout=5m" # unmount after 5 min of inactivity
       ];
   };
@@ -94,6 +95,25 @@ in {
               nix = mount "/nix";
               scratch = {};
               storage = {};
+              snapshots = {};
+              backups = {};
+            };
+          };
+      };
+    }
+    # data disk
+    # disko disk-configuration.nix -m destroy,format,mount --arg disks '["ssd2"]'
+    // disk "ssd2" {
+      part = {
+        size = "100%";
+        content =
+          automount "/mnt/data" "60s"
+          // {
+            type = "btrfs";
+            extraArgs = ["-fL data"];
+            subvolumes = {
+              storage = automount "/data" "60s";
+              scratch = {}; # June's ~/media copy, no snapshots or backups
               snapshots = {};
               backups = {};
             };

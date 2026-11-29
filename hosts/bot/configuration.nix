@@ -46,5 +46,53 @@
       "ssh://pow/mnt/pool/backups/${config.networking.hostName}"
       "ssh://eve/mnt/pool/backups/${config.networking.hostName}"
     ];
+    "/mnt/data" = ["ssh://pow/mnt/pool/backups/${config.networking.hostName}"];
   };
+
+  # The SATA data disk is optional: the NVMe boots and runs bot without it.
+  services.storage-health = {
+    enable = true;
+    volumes = {
+      boot = {};
+      main = {};
+      data.mounts = ["/mnt/data" "/data" "/home/june/data" "/home/june/media"];
+    };
+  };
+
+  # ~/data is snapshotted and backed up; ~/media, a Syncthing copy of Jon's
+  # backed-up media, sits in the data disk's scratch subvolume without either.
+  fileSystems = let
+    bind = device: {
+      inherit device;
+      fsType = "none";
+      depends = ["/mnt/data"];
+      options = [
+        "bind"
+        "noauto"
+        "nofail"
+        "x-systemd.automount"
+        "x-systemd.idle-timeout=5m"
+        "x-gvfs-trash"
+      ];
+    };
+  in {
+    "/home/june/data" = bind "/mnt/data/storage";
+    "/home/june/media" = bind "/mnt/data/scratch/media";
+  };
+
+  # June owns the top of ~/data and ~/media
+  tmpfiles.directories = [
+    {
+      target = "/mnt/data/storage";
+      mode = 755;
+      user = "june";
+      group = "users";
+    }
+    {
+      target = "/mnt/data/scratch/media";
+      mode = 755;
+      user = "june";
+      group = "users";
+    }
+  ];
 }
