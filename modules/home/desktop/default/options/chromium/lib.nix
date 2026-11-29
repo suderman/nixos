@@ -52,9 +52,14 @@
     "--enable-gpu-rasterization"
     "--enable-incognito-themes" # (browser's incognito mode)
     "--extension-mime-request-handling=always-prompt-for-install" # (browser extension handling)
-    "--fingerprinting-canvas-image-data-noise" # (browser-specific privacy feature)
-    "--fingerprinting-canvas-measuretext-noise" # (browser-specific privacy feature)
-    "--fingerprinting-client-rects-noise" # (browser-specific privacy feature)
+    # Fingerprint noise is off since 2026-11-29. Randomizing canvas, text
+    # metrics and client rects made bot and fraud checks block this browser
+    # and chromium-agent (Best Western, PayPal); Firefox on the same IP was
+    # fine. The noise itself marks the browser as unusual. Uncomment to trade
+    # that breakage for resistance to cross-session fingerprint linking.
+    # "--fingerprinting-canvas-image-data-noise" # (browser-specific privacy feature)
+    # "--fingerprinting-canvas-measuretext-noise" # (browser-specific privacy feature)
+    # "--fingerprinting-client-rects-noise" # (browser-specific privacy feature)
     "--load-extension=${unpackedExtensionsDirs}" # (browser extension loading)
     "--no-default-browser-check"
     "--ozone-platform=wayland"
