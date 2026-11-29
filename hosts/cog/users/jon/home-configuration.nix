@@ -47,4 +47,5 @@
 
   # Email, calendars, contacts
   accounts.enable = true;
+  accounts.persist = "scratch"; # kit keeps the snapshotted copy
 }

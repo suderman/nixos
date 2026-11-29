@@ -28,6 +28,7 @@
 
   # Jon's mail, calendars, and contacts, for drafting only (jon on bot has none)
   accounts.enable = true;
+  accounts.persist = "scratch";
 
   # Jon's org, media, and profile folders. The data disk supplies ~/media as a
   # bind mount, not main-disk impermanence scratch.

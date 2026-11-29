@@ -10,7 +10,7 @@
 
     # Email is stored at ~/.local/share/mail
     accounts.email.maildirBasePath = ".local/share/mail";
-    persist.storage.directories = [".local/share/mail"];
+    persist.${config.accounts.persist}.directories = [".local/share/mail"];
 
     # Email reader
     programs.neomutt = {

@@ -8,7 +8,7 @@
 in {
   config = lib.mkIf config.accounts.enable {
     # Contacts are stored at ~/.local/share/contacts
-    persist.storage.directories = [".local/share/${account}"];
+    persist.${config.accounts.persist}.directories = [".local/share/${account}"];
     accounts.contact.basePath = ".local/share";
     accounts.contact.accounts.${account} = {
       remote = {

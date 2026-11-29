@@ -12,7 +12,7 @@ in {
   # to sync with my computers.
   config = lib.mkIf config.accounts.enable {
     # Calendars are stored at ~/.local/share/calendars
-    persist.storage.directories = [".local/share/${account}"];
+    persist.${config.accounts.persist}.directories = [".local/share/${account}"];
     accounts.calendar.basePath = ".local/share";
     accounts.calendar.accounts.${account} = {
       primary = true;
