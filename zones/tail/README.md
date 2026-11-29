@@ -6,7 +6,7 @@
   ([cog](https://github.com/suderman/nixos/tree/main/hosts/cog))
 - `100.69.75.29` 2009 Mac Pro - NixOS
   ([eve](https://github.com/suderman/nixos/tree/main/hosts/eve))
-- `100.122.127.88` 2009 Mac Pro - NixOS
+- `100.110.69.42` 2009 Mac Pro - NixOS
   ([pow](https://github.com/suderman/nixos/tree/main/hosts/pow))
 - `100.97.117.105` 2013 Intel NUC - NixOS
   ([hub](https://github.com/suderman/nixos/tree/main/hosts/hub))
@@ -14,6 +14,8 @@
   ([kit](https://github.com/suderman/nixos/tree/main/hosts/kit))
 - `100.90.63.125` 2021 Intel NUC - NixOS
   ([lux](https://github.com/suderman/nixos/tree/main/hosts/lux))
+- `100.109.128.48` Dell OptiPlex 5080 Micro - NixOS
+  ([bot](https://github.com/suderman/nixos/tree/main/hosts/bot))
 - `100.112.209.22` Linode VPS - NixOS
   ([dot](https://github.com/suderman/nixos/tree/main/hosts/dot))
 - `100.76.94.96` 2018 Thinkpad T480s - NixOS
