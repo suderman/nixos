@@ -17,9 +17,12 @@ def metric:
     resetAtText: (if .resetAt == null then "" else .resetAt | localtime | strftime("%a %-I:%M%P") end),
     paceMarker: (if .resetAt == null or (.seconds // 0) <= 0 then null else [0, ([100, ((.resetAt - now) / .seconds * 100)] | min)] | max end)
   };
+# June's daemon reads quota every five minutes and serves reads up to five minutes old, so a healthy reading is often
+# six or seven minutes old; stale means about two missed refreshes, not one ordinary cycle.
+def stale_after: 900;
 def account:
   . + {
-    stale: ((.error // "") != "" or (.fetched // 0) < now - 300),
+    stale: ((.error // "") != "" or (.fetched // 0) < now - stale_after),
     updatedText: (.fetched | age_text),
     windows: [.windows[] | metric],
     score: (if .provider == "antigravity" then
@@ -54,7 +57,7 @@ def provider($id; $title; $icon):
     (if $mode != "bar" then provider("antigravity"; "Antigravity"; "") | select(.count > 0) else empty end)
   ],
   updatedText: (.fetched | age_text),
-  message: (if $failure != "" then $failure elif (.error // "") != "" then .error elif .fetched == null then "Waiting for first quota snapshot." elif .fetched < now - 300 then "Quota is stale. Run june quota to see why." else "" end)
+  message: (if $failure != "" then $failure elif (.error // "") != "" then .error elif .fetched == null then "Waiting for first quota snapshot." elif .fetched < now - stale_after then "Quota is stale. Run june quota to see why." else "" end)
 } |
 .class = (if .message != "" or any(.providers[].accounts[]; .stale) then "stale"
   elif all(.providers[] | select(.count > 0); .ready == 0) then "critical" else "ok" end) |
