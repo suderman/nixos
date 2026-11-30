@@ -79,12 +79,18 @@ in {
 
       systemd.user.services.june = {
         Unit = {
-          Wants = ["herdr.service"] ++ lib.optional piKeys "pi-coding-agent-env.service";
-          Requires = lib.optional (cfg.apiKeys != null) "agenix.service";
+          # Wants, not Requires: a rebuild that changes the secret restarts agenix, and Requires stopped June with it
+          # and left her stopped, since her own unit had not changed.
+          Wants =
+            ["herdr.service"]
+            ++ lib.optional piKeys "pi-coding-agent-env.service"
+            ++ lib.optional (cfg.apiKeys != null) "agenix.service";
           After =
             ["herdr.service"]
             ++ lib.optional piKeys "pi-coding-agent-env.service"
             ++ lib.optional (cfg.apiKeys != null) "agenix.service";
+          # A changed secret changes this unit, so the switch restarts June after agenix decrypts the new one.
+          X-Restart-Triggers = lib.optional (cfg.apiKeys != null) "${cfg.apiKeys}";
         };
         Service.Environment = ["SSH_AUTH_SOCK=%t/${config.programs.ssh.agentSocket}"];
       };
