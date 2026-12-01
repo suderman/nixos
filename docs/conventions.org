@@ -177,6 +177,11 @@ for the desktop stack (=home-manager=, =stylix=, =hyprland=, =nix-flatpak=, or
 desktop modules), =iso= for =disko= or =hosts/iso/=, =sim= for =hardware=,
 =hosts/sim/=, or =modules/nixos/hardware/=, and =hub= otherwise.
 
+Build kit only on kit. Its NVIDIA stack is large and no other host needs it,
+so from another host evaluate kit but never build, cache, or deploy it; run
+kit's builds on kit over =ssh kit=. Build dot from another host, normally kit,
+since it is a 1 GB VPS. =nixos d= and =nixos cache= enforce both.
+
 A GitHub workflow refreshes all flake inputs nightly. Bump one input sooner
 with =nix flake update <input>=.
 
@@ -216,5 +221,8 @@ Never commit plaintext secrets.
 
 When deployment is requested, local non-interactive activation is
 =sudo -n nixos-rebuild switch --flake .#<current-host>=. Passwordless access does
-not authorize activation. =nixos sim up|rebuild|ssh= manages simulation disks
-under =hosts/sim/disk{1..4}.img= and derives its local SSH host identity.
+not authorize activation. Another host is deployed as =nixos d= does it: build
+here, =nix copy --no-check-sigs --to ssh-ng://<host>=, then
+=ssh <host> sudo -n nixos-rebuild switch --no-reexec --store-path <path>=. Only
+=nixos-rebuild= is passwordless, so =--target-host= needs a password.
+=nixos sim up|rebuild|ssh= manages simulation disks under =hosts/sim/disk{1..4}.img= and derives its local SSH host identity.

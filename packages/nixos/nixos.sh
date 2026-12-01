@@ -448,6 +448,10 @@ EOF
       if [[ $host == "iso" && $include_iso -eq 0 ]]; then
         continue
       fi
+      # kit's NVIDIA stack is built on kit alone.
+      if [[ $host == kit && $(hostname) != kit ]]; then
+        continue
+      fi
       requested_hosts+=("$host")
     done
   fi
@@ -457,6 +461,10 @@ EOF
     local selection
     for host in "${all_hosts[@]}"; do
       if [[ $host == "iso" && $include_iso -eq 0 ]]; then
+        continue
+      fi
+      # kit's NVIDIA stack is built on kit alone.
+      if [[ $host == kit && $(hostname) != kit ]]; then
         continue
       fi
       selectable_hosts+=("$host")
@@ -469,6 +477,9 @@ EOF
   for host in "${requested_hosts[@]}"; do
     if [[ ! " ${all_hosts[*]} " =~ [[:space:]]${host}[[:space:]] ]]; then
       gum_exit "Unknown nixosConfiguration host: $host"
+    fi
+    if [[ $host == kit && $(hostname) != kit ]]; then
+      gum_exit "Build kit on kit: ssh kit, then nixos cache kit there"
     fi
     system="$(nix eval --raw ".#nixosConfigurations.${host}.config.nixpkgs.hostPlatform.system")" || gum_exit "Failed to determine architecture for $host"
     if [[ ! " ${systems[*]} " =~ [[:space:]]${system}[[:space:]] ]]; then
@@ -717,13 +728,28 @@ EOF
 nixos_deploy() {
 
   host=$(dirs hosts | grep -v iso | gum choose --header "Choose host:" --selected "$(hostname)")
+  # kit's NVIDIA stack is built on kit alone, and dot, a 1 GB VPS, is better built from kit.
+  if [[ $host == kit && $(hostname) != kit ]]; then
+    gum_exit "Build kit on kit: ssh kit, then nixos d there"
+    return 1
+  fi
+  if [[ $host == dot && $(hostname) == dot ]]; then
+    gum confirm "dot is too small to build itself; deploy it from kit instead. Build here anyway?" || return 1
+  fi
   operation=$(gum choose --header "Choose operation:" switch boot test build)
   if [[ $host == "$(hostname)" ]]; then
     gum_show "sudo nixos-rebuild --flake .#$host $operation"
     sudo nixos-rebuild --flake .#"$host" "$operation"
   else
-    gum_show "nixos-rebuild --target-host $host --sudo --ask-sudo-password --flake .#$host $operation"
-    nixos-rebuild --target-host "$host" --sudo --ask-sudo-password --flake .#"$host" "$operation"
+    # Build here, copy the closure, and activate it there: the target's passwordless sudo covers nixos-rebuild alone.
+    gum_show "nix build .#nixosConfigurations.$host.config.system.build.toplevel"
+    local out
+    out=$(nix build --no-link --print-out-paths .#nixosConfigurations."$host".config.system.build.toplevel)
+    [[ $operation == build ]] && gum_show "$out" && return
+    gum_show "nix copy --no-check-sigs --to ssh-ng://$host $out"
+    nix copy --no-check-sigs --to "ssh-ng://$host" "$out"
+    gum_show "ssh $host sudo nixos-rebuild $operation --no-reexec --store-path $out"
+    ssh "$host" sudo -n nixos-rebuild "$operation" --no-reexec --store-path "$out"
   fi
 
 }
