@@ -13,6 +13,10 @@ function M.apply(host)
 	end
 
 	hl.config({
+		render = {
+			-- Prevent fullscreen SDR apps (mpv, Chromium) from auto-modesetting HDR-capable monitors into HDR.
+			cm_auto_hdr = 0,
+		},
 		xwayland = {
 			force_zero_scaling = true,
 		},
