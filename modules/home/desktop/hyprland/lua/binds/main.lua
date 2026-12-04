@@ -2,7 +2,7 @@ local util = require("lib.util")
 
 local M = {}
 
-function M.apply()
+function M.apply(host)
 	local move = {
 		h = { dir = "l", x = -40, y = 0 },
 		j = { dir = "d", x = 0, y = 40 },
@@ -122,7 +122,7 @@ function M.apply()
 	-- util.exec("SUPER + E", "kitty --class Neovim nvim")
 	util.exec("SUPER + E", "emacsclient --create-frame")
 	util.exec("SUPER + ALT + E", "neovide --neovim-bin nvim")
-	util.exec("SUPER + B", "chromium-browser")
+	util.exec("SUPER + B", host.env.BROWSER or "chromium-browser")
 	util.exec("SUPER + SHIFT + B", "chromium-browser --incognito")
 	util.exec("SUPER + ALT + B", "firefox")
 	util.exec("SUPER + ALT + SHIFT + B", "firefox --private-window")

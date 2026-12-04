@@ -6,7 +6,7 @@ require("conf.look").apply(host)
 require("conf.input").apply()
 require("conf.layouts").apply()
 require("conf.group").apply()
-require("binds.main").apply()
+require("binds.main").apply(host)
 require("rules.windows").apply()
 
 -- ...then feature-local extensions contributed from Nix modules.

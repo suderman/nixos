@@ -67,7 +67,7 @@ in {
                 signin=1
                 local asked="$state/signin-$site"
                 if [ ! -e "$asked" ] || [ $(($(date +%s) - $(stat -c %Y "$asked"))) -gt $((59 * 3600)) ]; then
-                  notify "Sign in to $site" "health-records on $(uname -n) cannot read $site. Sign in again in chromium-agent (workspace 8); the next morning's run picks it up."
+                  notify "Sign in to $site" "health-records on $(uname -n) cannot read $site. Sign in again in chromium-agent; the next morning's run picks it up."
                   touch "$asked"
                 fi
               }

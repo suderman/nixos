@@ -1,6 +1,7 @@
 {
   lib,
   flake,
+  osConfig,
   ...
 }: {
   imports = [
@@ -39,6 +40,12 @@
   services.wayvnc = {
     enable = true;
     output = "HDMI-A-2";
+  };
+
+  programs.chromium = {
+    agentDefault = true;
+    # Use Jon's extension list with June's own browser profiles.
+    externalExtensions = osConfig.home-manager.users.jon.programs.chromium.externalExtensions;
   };
 
   # Jon's mail, calendars, and contacts, for drafting only (jon on bot has none)
