@@ -14,10 +14,17 @@
   stateDir = ".local/state/wayvnc";
   rsaKey = "${config.home.homeDirectory}/${stateDir}/rsa_key.pem";
 in {
-  options.services.wayvnc.webPort = lib.mkOption {
-    type = lib.types.port;
-    default = 6080 + config.home.portOffset;
-    description = "Local port where noVNC serves its browser client for Traefik.";
+  options.services.wayvnc = {
+    webPort = lib.mkOption {
+      type = lib.types.port;
+      default = 6080 + config.home.portOffset;
+      description = "Local port where noVNC serves its browser client for Traefik.";
+    };
+    output = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Wayland output to capture, or null to use wayvnc's default.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -37,7 +44,10 @@ in {
     # sends noVNC no visible cursor. Restart when the config file changes.
     systemd.user.services.wayvnc = {
       Unit.X-Restart-Triggers = [config.xdg.configFile."wayvnc/config".source];
-      Service.ExecStart = lib.mkForce ["${lib.getExe cfg.package} --render-cursor"];
+      Service.ExecStart = lib.mkForce [
+        (lib.escapeShellArgs ([(lib.getExe cfg.package) "--render-cursor"]
+            ++ lib.optional (cfg.output != null) "--output=${cfg.output}"))
+      ];
     };
 
     # wayvnc needs the RSA key before it starts; make one the first time.

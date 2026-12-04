@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   flake,
   ...
@@ -22,8 +23,7 @@
   networking.domain = "home";
   services.tailscale.preferLocalRoute = "10.1.0.0/16";
 
-  # Her desktop starts at boot without waiting for a password. A DisplayPort
-  # dummy plug gives Hyprland its only output.
+  # Her desktop starts at boot without waiting for a password.
   services.displayManager = {
     defaultSession = "hyprland";
     autoLogin = {
@@ -32,13 +32,17 @@
     };
   };
 
-  # Intel UHD 630 encodes H.264 and HEVC through VAAPI
+  # Intel UHD 630 hardware encoding
   hardware.graphics.extraPackages = [pkgs.intel-media-driver];
 
   # Moonlight is the way in; noVNC (vnc-june.bot) is the browser fallback.
   services.sunshine = {
     enable = true;
+    # Keep the desktop at a fixed size. Phone prep resizes the first output,
+    # which can be the touchscreen instead of the dummy plug.
+    applications.apps = lib.mkForce [{name = "Desktop";}];
     settings = {
+      output_name = "HDMI-A-2";
       encoder = "vaapi";
       # hevc_vaapi aborts Sunshine (FFmpeg hw_base_encode_pick_next) about a
       # second into every stream; H.264 streams fine, so offer only that.

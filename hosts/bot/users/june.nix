@@ -9,22 +9,37 @@
     flake.homeModules.users.june
   ];
 
-  # A small desktop on the dummy plug, whichever port it is in, fits in a
-  # window on Jon's screen.
-  wayland.windowManager.hyprland.lua.monitors = [
-    {
-      output = "";
-      mode = "1920x1080@60";
-      position = "0x0";
-      scale = "1";
-    }
-  ];
+  wayland.windowManager.hyprland.lua = {
+    monitors = [
+      {
+        output = "HDMI-A-2"; # UGREEN dummy plug
+        mode = "1920x1080@60";
+      }
+      {
+        output = "HDMI-A-1"; # LESOWN touchscreen
+        mode = "1024x600@59.82";
+        position = "1920x0";
+      }
+    ];
+    features.bot-displays =
+      # lua
+      ''
+        for workspace = 1, 9 do
+          hl.workspace_rule({ workspace = tostring(workspace), monitor = "HDMI-A-2", default = workspace == 1 })
+        end
+        hl.workspace_rule({ workspace = "name:kiosk", monitor = "HDMI-A-1", default = true })
+        hl.device({ name = "tenizo-tenizo_r7series_tc", output = "HDMI-A-1" })
+      '';
+  };
 
   # Reached remotely and always on: never lock or blank the screen.
   services.hypridle.enable = lib.mkForce false;
 
   # Browser fallback for devices without Moonlight
-  services.wayvnc.enable = true;
+  services.wayvnc = {
+    enable = true;
+    output = "HDMI-A-2";
+  };
 
   # Jon's mail, calendars, and contacts, for drafting only (jon on bot has none)
   accounts.enable = true;

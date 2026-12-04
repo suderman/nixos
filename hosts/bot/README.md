@@ -12,8 +12,8 @@
       <li>512GB Kioxia BG4 NVMe storage (system disk)</li>
       <li>500GB WD Blue SATA SSD storage (data disk)</li>
       <li>Intel UHD 630 graphics</li>
-      <li>DisplayPort dummy plug as its only display</li>
-      <li>7-inch 1024x600 touchscreen (on order)</li>
+      <li>UGREEN DisplayPort dummy plug for the remote desktop</li>
+      <li>LESOWN 7-inch 1024x600 touchscreen</li>
     </ul>
   </td>
   </tr>
@@ -22,11 +22,14 @@
 June's own always-on desktop, sitting at home. It is joining the fleet.
 
 Its configuration boots it straight into a [Hyprland](https://hypr.land/) desktop
-logged in as June. There is no real monitor: a DisplayPort dummy plug gives
-Hyprland its output, and I reach her desktop over Moonlight through Sunshine,
-which encodes with the Intel GPU. noVNC in a browser is the fallback for devices
-without Moonlight. The touchscreen will be a small kiosk where June can show me
-things, not a second desktop.
+logged in as June. The desktop runs on the UGREEN dummy plug (`HDMI-A-2`) at
+1920×1080 and 60 Hz. Open **Desktop** in Moonlight at 1080p/60 FPS. Sunshine
+uses Intel H.264 hardware encoding. noVNC is the browser fallback and shows
+the same output.
+
+The LESOWN touchscreen (`HDMI-A-1`) runs at its native 1024×600. Its touch
+input is mapped to that screen, which has its own `kiosk` workspace. The June
+app is not set to start there yet. Keep both devices in their assigned ports.
 
 The NVMe holds the whole system, so bot boots and runs without the SATA disk.
 The data disk is mounted on demand and watched by
