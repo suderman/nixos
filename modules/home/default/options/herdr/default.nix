@@ -43,13 +43,12 @@
       selection = hex "base03";
       cursor = hex "base05";
       ansi = map hex ["base00" "base08" "base0B" "base0A" "base0D" "base0E" "base0C" "base05" "base02" "base08" "base0B" "base0A" "base0D" "base0E" "base0C" "base07"];
-      # The app paints several of these layers over each other. These alphas,
-      # with the layout's terminal_opacity, put terminals and the sidebar at
-      # about kitty's 0.85 over Hyprland's blur, and pane headers at 0.7
-      # (measured in a sandbox).
+      # The app stacks translucent layers. Over the root chrome, canvas
+      # restores the old tab bar's 76% opacity and sidebar restores its 89%.
       colors = {
         canvas = hex "base00" + "4d";
         chrome = hex "base00" + "8a";
+        sidebar = hex "base00" + "ae";
         background = hex "base00" + "40";
         # Secondary text one palette step up, to stay readable over a busy
         # wallpaper; the app's own mixes fade toward the translucent panels.
@@ -107,8 +106,11 @@
     // builtins.listToAttrs (map (n: lib.nameValuePair (toString n) "tab.select:${toString n}") (lib.range 1 9));
   layouts = pkgs.runCommand "herdr-app-stylix-layouts" {nativeBuildInputs = [pkgs.jq];} ''
     mkdir "$out"
-    jq '. + {window_blur: true, terminal_opacity: 0.40, theme: {light: "stylix-light", dark: "stylix-dark"}}' \
-      ${app.src}/defaults/layouts/main.json > "$out/stylix.json"
+    jq '
+      . + {window_blur: true, terminal_opacity: 0.40, theme: {light: "stylix-light", dark: "stylix-dark"}}
+      | (.. | objects | select(.id == "sidebar")).background = "sidebar"
+      | (.. | objects | select(.id == "tabs")).background = "canvas"
+    ' ${app.src}/defaults/layouts/main.json > "$out/stylix.json"
   '';
 in {
   imports = [./core.nix];
