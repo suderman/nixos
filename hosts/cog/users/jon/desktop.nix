@@ -1,11 +1,5 @@
-{pkgs, ...}: {
-  home.packages = [pkgs.moonlight-qt];
-  persist.storage.directories = [
-    {
-      directory = ".config/Moonlight Game Streaming Project";
-      mode = "0700";
-    }
-  ];
+{...}: {
+  programs.moonlight.enable = true;
 
   # Hyprland embedded display (laptop)
   wayland.windowManager.hyprland = {

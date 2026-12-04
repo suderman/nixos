@@ -101,14 +101,10 @@ in {
 
     home-manager.sharedModules = [
       {
-        home.packages = [pkgs.moonlight-qt];
+        programs.moonlight.enable = true;
         persist.storage.directories = [
           {
             directory = ".config/sunshine";
-            mode = "0700";
-          }
-          {
-            directory = ".config/Moonlight Game Streaming Project";
             mode = "0700";
           }
         ];
