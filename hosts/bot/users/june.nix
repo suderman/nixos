@@ -67,6 +67,18 @@
   programs.herdr.enable = true;
   programs.june.accounts.enable = true;
 
+  # Her dispatcher runs AUTO headings for bot here, and the host runner links
+  # this host to her daemon on kit with the token from `june device add bot`,
+  # kept across the root reset as the desktop module keeps its own.
+  programs.june.dispatch.enable = true;
+  programs.june.host.enable = true;
+  persist.storage.directories = [
+    {
+      directory = ".local/state/june-desktop";
+      mode = "0700";
+    }
+  ];
+
   # Her daemon, installed ahead of the move from kit but not started while kit's
   # still runs there with Telegram. At cutover: drop this WantedBy override,
   # enable telegram and remote, and point daemonHost here.
