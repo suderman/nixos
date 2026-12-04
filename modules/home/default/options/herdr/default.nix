@@ -20,8 +20,8 @@
       (old.patches or [])
       ++ [
         (pkgs.fetchpatch {
-          url = "https://github.com/herdrdev/herdr-app/compare/2d1464e02ddad5484eaaf9a5b59b594e3930aeba...0fcd2da58553024c533988a7f51f41279a97664a.diff";
-          hash = "sha256-Tog8GHYmXTUj6GJNcCOG3xVnDADhWqEA4ora6w9DPTI=";
+          url = "https://github.com/herdrdev/herdr-app/compare/be056017fb72d48012b5c2074abab6e370cf9686...1b90132c6498498ac626860c693a0a17dbefbb52.diff";
+          hash = "sha256-yiGY7Wcbq9uGt+5xRGI1tJIvwZhvp5Rvg+QAZ4Nh4rA=";
         })
       ];
   });
