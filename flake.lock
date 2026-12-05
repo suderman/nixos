@@ -48,11 +48,11 @@
     "agents": {
       "flake": false,
       "locked": {
-        "lastModified": 1796339580,
-        "narHash": "sha256-yY3s6+4qhJTrPJ3/eaRdQN5RCig/bnT0+mS9f8v4Z7c=",
+        "lastModified": 1796412311,
+        "narHash": "sha256-o3ClFVpDvhYMgicZRDAWqzSxlXmlPRVMZy88ULnwJQQ=",
         "owner": "suderman",
         "repo": "agents",
-        "rev": "768d6d85a789ed67dfd7131b38c355ece33cbbb8",
+        "rev": "258bfa061a891249d142ee71fd2908d606c35b75",
         "type": "github"
       },
       "original": {
@@ -421,11 +421,11 @@
         "pins": "pins"
       },
       "locked": {
-        "lastModified": 1796333776,
-        "narHash": "sha256-eBdCgCg7KlyhUshSL56VFIRzg5NKuMiMRb30n9mS7GM=",
+        "lastModified": 1796442119,
+        "narHash": "sha256-9SbSULKCqf2ONvJdIIhFlofPSYv9tuhZsDlKro8brTI=",
         "owner": "suderman",
         "repo": "emacs",
-        "rev": "ace1ea90f5e8cf2be98ce9def575861bc585d822",
+        "rev": "81605cddf0ba9b07e14e741315d4f181323d1f20",
         "type": "github"
       },
       "original": {
@@ -443,11 +443,11 @@
         "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1796322270,
-        "narHash": "sha256-yeHF5IOZWPQDA3udI868Q9ZMEIVECG+ucalkL4AIu8s=",
+        "lastModified": 1796428468,
+        "narHash": "sha256-74KHuRf0sHu3oQLacosOVPzfOHHvwcy7uPWTtVKr24s=",
         "owner": "nix-community",
         "repo": "emacs-overlay",
-        "rev": "3854f8a145d6702c55cafabd4845701149a8f6f0",
+        "rev": "a1b4bccd30039a4137da7b91c11f0b89997c7fd3",
         "type": "github"
       },
       "original": {
@@ -1324,11 +1324,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796356755,
-        "narHash": "sha256-l6sLsSJUf1HwrOcynYEY/QvgZ4m8LtBXXJ4yGVoYzTA=",
+        "lastModified": 1796428894,
+        "narHash": "sha256-0zLKBYusJQZHsBKsva870AEjIzm3dqnINJKHmYRm9SA=",
         "owner": "suderman",
         "repo": "june",
-        "rev": "9f200dc0c4e65c51603d62937575d1167e90afd0",
+        "rev": "563cdfa602c567fb78025a431491b67a3b485939",
         "type": "github"
       },
       "original": {
@@ -1361,11 +1361,11 @@
         "systems": "systems_5"
       },
       "locked": {
-        "lastModified": 1796382122,
-        "narHash": "sha256-OmMnI/NIT1sjJGYdmhV2VxLsufMrf8RspR82FFk+B/M=",
+        "lastModified": 1796437228,
+        "narHash": "sha256-UJJczvgyZ8asVaZ6R707uzR4IhYbvpIW/c+UsohgnUM=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "adcd8ef6beb3fb21745a28f88683ca20a6d5bc22",
+        "rev": "23312ae4e156c38d8b4c2a67de6742f2fe48e476",
         "type": "github"
       },
       "original": {
@@ -1739,11 +1739,11 @@
         "nixpkgs": "nixpkgs_12"
       },
       "locked": {
-        "lastModified": 1796382075,
-        "narHash": "sha256-Zwr3mpPPVm0m9rawm0oxvcqe9A8lHVfNqlPIo6uUfJk=",
+        "lastModified": 1796440769,
+        "narHash": "sha256-mWeq81MPbvXyJgKwNI87l8/WiH4RpM9u3LpTwNYNXsI=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "16693b13253ed653fe6f081d408f9d7b14ed8ba2",
+        "rev": "a17c0e4401c0309f5fe62f359f7e1a7e43c0a6ac",
         "type": "github"
       },
       "original": {
@@ -1819,11 +1819,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1796333699,
-        "narHash": "sha256-iXw7HZcHg7tUWeasq8GaFkt/491FV4ab0qMfjguak28=",
+        "lastModified": 1796442035,
+        "narHash": "sha256-e59WhKrP3pliYboTpz763glfSQdytaJVCxuik+yRTWg=",
         "owner": "suderman",
         "repo": "pins",
-        "rev": "6ca1e0be443cba17925213715352fa56c4e173e8",
+        "rev": "01c38f959dfd9efc0952107fef1231eee2be3eda",
         "type": "github"
       },
       "original": {
@@ -1841,11 +1841,11 @@
         "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
-        "lastModified": 1796333699,
-        "narHash": "sha256-iXw7HZcHg7tUWeasq8GaFkt/491FV4ab0qMfjguak28=",
+        "lastModified": 1796442035,
+        "narHash": "sha256-e59WhKrP3pliYboTpz763glfSQdytaJVCxuik+yRTWg=",
         "owner": "suderman",
         "repo": "pins",
-        "rev": "6ca1e0be443cba17925213715352fa56c4e173e8",
+        "rev": "01c38f959dfd9efc0952107fef1231eee2be3eda",
         "type": "github"
       },
       "original": {
