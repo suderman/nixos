@@ -179,7 +179,7 @@ remap it on other keyboards.
 | `Super` `Alt` `N`     |                        | Cycle next workspace               |
 | `Super` `Alt` `P`     |                        | Cycle previous workspace           |
 | `Super` `1-9`         |                        | Jump to workspace                  |
-| `Super` `Esc`         |                        | Toggle special workspace           |
+| `Super` `Esc`         |                        | Toggle or hide special workspace   |
 | `Super` `Shift` `Esc` |                        | Send window to special workspace   |
 | `Super` `N`           |                        | Cycle next window in workspace     |
 | `Super` `P`           |                        | Cycle previous window in workspace |

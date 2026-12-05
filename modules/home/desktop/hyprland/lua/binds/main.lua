@@ -106,6 +106,14 @@ function M.apply(host)
 		hl.dispatch(hl.dsp.window.center())
 	end
 
+	-- Put away the special workspace showing on this monitor, such as June's Emacs frame (special:june), or else show
+	-- or hide the scratch one.
+	local function toggle_special()
+		local shown = hl.get_active_special_workspace()
+		local name = shown and shown.name and (shown.name:gsub("^special:", "")) or "special"
+		hl.dispatch(hl.dsp.workspace.toggle_special(name))
+	end
+
 	-- Move the active window into the special workspace, or back out of it.
 	local function toggle_special_window()
 		local win = hl.get_active_window()
@@ -193,7 +201,7 @@ function M.apply(host)
 	util.exec("SUPER + M", "hypr-supertab mark")
 	util.exec("SUPER + M", "hypr-supertab clear", { long_press = true })
 
-	util.bind("SUPER + ESCAPE", "Toggle special workspace", hl.dsp.workspace.toggle_special("special"))
+	util.bind("SUPER + ESCAPE", "Toggle special workspace, or put away the one shown", toggle_special)
 	util.bind("SUPER + ALT + ESCAPE", "Move window to or from special workspace", toggle_special_window)
 
 	util.bind("SUPER + Q", "Ungroup or close window", util.toggle_group_or_close)
