@@ -66,6 +66,16 @@ in {
           end
           hl.dispatch(hl.dsp.exec_cmd("june-desktop cycle"))
         end, { description = "June: live June on and off (Tab or a long press for the full strip)", non_consuming = true, ignore_mods = true })
+        -- June opens task and file links in an Emacs frame named "June Emacs" (june-open in June's org/links). It floats
+        -- over whatever is open, so a tiled layout never squeezes it and the frame being edited stays as it was. June's
+        -- desktop client places it, over June's window or centred, with a rule of its own (june-emacs-place) set before
+        -- the frame maps, and focuses it. It appears and moves at once: an animation would show it travelling.
+        hl.window_rule({
+          name = "june-emacs",
+          match = { class = "^emacs$", title = "^June Emacs$" },
+          float = true,
+          no_anim = true,
+        })
       '';
   };
 }
