@@ -1,7 +1,9 @@
 # services.ntfy-sh.enable = true;
 {
   config,
+  flake,
   lib,
+  pkgs,
   ...
 }: let
   cfg = config.services.ntfy-sh;
@@ -16,6 +18,9 @@ in {
   };
 
   config = mkIf cfg.enable {
+    # The 26.05 binary cannot read the migrated ntfy database.
+    services.ntfy-sh.package = lib.mkDefault flake.inputs.nixpkgs-ntfy.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ntfy-sh;
+
     # Open firewall
     networking.firewall.allowedTCPPorts = [port];
 

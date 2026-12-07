@@ -6,6 +6,8 @@
     # <https://search.nixos.org/packages>
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Remove with the 26.11 upgrade. The rollback needs its ntfy database reader.
+    nixpkgs-ntfy.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Home Manager
     # <https://mipmip.github.io/home-manager-option-search>
