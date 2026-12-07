@@ -30,8 +30,9 @@ perSystem.self.mkScript {
   # Path to template files
   env.templates = ./templates;
 
-  # Derivation index for the fleet root
+  # Derivation index and scheme for the fleet root
   env.derivation_index = toString flake.derivationIndex;
+  env.derivation_scheme = toString flake.derivationScheme;
 
   # Bash script
   text = builtins.readFile ./nixos.sh;

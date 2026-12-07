@@ -3,6 +3,7 @@
   config,
   lib,
   perSystem,
+  flake,
   ...
 }: let
   cfg = config.services.home-assistant;
@@ -62,7 +63,7 @@ in {
         deviceUser
       ];
       writePassword = userName: ''
-        derive hex ${lib.escapeShellArg "mqtt:${config.networking.hostName}:${userName}"} 32 <${hex} >"$tmp"
+        ${(flake.lib.identities.at flake).active.derive "secret" "mqtt:${config.networking.hostName}:${userName}" "value 32"} <${hex} >"$tmp"
         install -m600 -o root -g root "$tmp" ${lib.escapeShellArg (passwordFileFor userName)}
       '';
       text =

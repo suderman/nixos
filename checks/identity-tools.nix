@@ -1,8 +1,27 @@
 {
   pkgs,
   perSystem,
+  flake,
   ...
-}:
+}: let
+  # The public file table of lib/identities.nix, as `derive files` prints it
+  filesFor = scheme: let
+    n = flake.lib.identities.names.${toString scheme};
+    line = k: "${k.name}.pub ${k.slot}";
+    hostSsh = "${(builtins.head n.hostSsh).name}.pub";
+  in {
+    host = map line n.hostSsh ++ pkgs.lib.optional (n.hostAgePublic != hostSsh) "${n.hostAgePublic} age";
+    user = map line n.userSsh ++ ["id_age.pub age"];
+    host-age = ["${n.hostAge} age"];
+  };
+  expectedFiles = pkgs.writeText "identity-files" (pkgs.lib.concatMapStrings (scheme: let
+    f = filesFor scheme;
+  in ''
+    ${toString scheme} host
+    ${pkgs.lib.concatLines f.host}${toString scheme} user
+    ${pkgs.lib.concatLines f.user}${toString scheme} host-age
+    ${pkgs.lib.concatLines f.host-age}'') [1 2]);
+in
 pkgs.runCommand "identity-tools-check" {
   nativeBuildInputs = [
     pkgs.bash
@@ -36,6 +55,13 @@ pkgs.runCommand "identity-tools-check" {
   bash ${../packages/agenix/test.sh}
   bash ${../packages/nixos/test.sh}
   bash ${../packages/sshed/test.sh}
+  # derive files and lib/identities.nix name the same files
+  for scheme in 1 2; do
+    for kind in host user host-age; do
+      echo "$scheme $kind"
+      derive files "$scheme" "$kind"
+    done
+  done | diff ${expectedFiles} -
   PRJ_ROOT=${../.} ${perSystem.self.nixos}/bin/nixos rotation status |
     grep -q 'Rotation phase: idle'
   touch "$out"

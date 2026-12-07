@@ -58,13 +58,13 @@ in {
           key="$(mktemp)"
           install -dm700 -o ${username} -g users ${runDir}
 
-          derive hex '${seed}:${profile}:api-key' <${hex} >$key
+          ${(flake.lib.identities.at flake).active.derive "secret" "${seed}:${profile}:api-key" "value"} <${hex} >$key
           install -m600 -o ${username} -g users $key ${runFileFor runDir profile "api-key"}
 
-          derive hex '${seed}:${profile}:access-key' <${hex} >$key
+          ${(flake.lib.identities.at flake).active.derive "secret" "${seed}:${profile}:access-key" "value"} <${hex} >$key
           install -m600 -o ${username} -g users $key ${runFileFor runDir profile "access-key"}
 
-          derive hex '${seed}:${profile}:admin-key' <${hex} >$key
+          ${(flake.lib.identities.at flake).active.derive "secret" "${seed}:${profile}:admin-key" "value"} <${hex} >$key
           install -m600 -o ${username} -g users $key ${runFileFor runDir profile "admin-key"}
           rm -f $key
         '')

@@ -35,6 +35,9 @@ main() {
   verify-pair | vp)
     sshed_verify_pair "$@"
     ;;
+  paths | p)
+    sshed_paths "$@"
+    ;;
   help | *)
     sshed_help
     ;;
@@ -49,13 +52,49 @@ sshed_help() {
   cat <<EOF
 Usage: sshed COMMAND
 
-  import [DIR]
-  receive [DIR]
-  send [HOST] [IP]
+  import PRIVATE PUBLIC HOST   Derive HOST's age identity from a typed root
+  receive PRIVATE PUBLIC       Wait on port 12345 for an identity from sshed send
+  send [HOST] [IP]             Send HOST's age identity to IP over netcat
+  paths STORAGE HOSTDIR        Print the host age identity's private and public paths
   verify [DIR]
-  verify-pair PRIVATE_KEY PUBLIC_KEY
+  verify-pair PRIVATE PUBLIC
   help
+
+The host age identity is the one private item a host needs before agenix
+runs: the SSH host key in derivation scheme 1, the post-quantum age identity
+in scheme 2. Everything else is derived from the decrypted root.
 EOF
+}
+
+# Derivation scheme of the fleet root (flake.nix derivationScheme)
+scheme="${derivation_scheme:-1}"
+
+# ---------------------------------------------------------------------
+# PATHS
+# ---------------------------------------------------------------------
+sshed_paths() {
+  local storage="${1-}" hostdir="${2-}"
+  [[ -n $storage && -n $hostdir ]] || gum_exit "Usage: sshed paths STORAGE HOSTDIR"
+  local private public
+  private="$(derive files "$scheme" host-age | cut -d ' ' -f 1)"
+  public="$(derive files "$scheme" host | grep ' age$' | cut -d ' ' -f 1 || true)"
+  # Scheme 1 has no separate age file: the SSH host key is the age identity.
+  [[ -n $public ]] || public="$(derive files "$scheme" host | head -n 1 | cut -d ' ' -f 1)"
+  printf '%s\n%s\n' "$storage/$private" "$hostdir/$public"
+}
+
+# Install a verified private identity next to its public file
+sshed_install() {
+  local candidate="$1" private="$2" public="$3"
+  if sshed_verify_pair "$candidate" "$public"; then
+    mkdir -p "$(dirname "$private")"
+    [[ $public -ef $private.pub ]] || cp -f "$public" "$private.pub"
+    mv -f "$candidate" "$private"
+    chmod 600 "$private"
+    return 0
+  fi
+  rm -f "$candidate"
+  return 1
 }
 
 # ---------------------------------------------------------------------
@@ -63,38 +102,19 @@ EOF
 # ---------------------------------------------------------------------
 sshed_import() {
 
-  local dir="${1:-$(pwd)}"
-  local tmp="$dir/tmp"
+  local private="${1-}" public="${2-}" host="${3-}"
+  [[ -n $private && -n $public && -n $host ]] || gum_exit "Usage: sshed import PRIVATE PUBLIC HOST"
+  [[ -e $public ]] || gum_exit "$public missing"
+  mkdir -p "$(dirname "$private")"
 
-  # Ensure public key exists
-  [[ -e $dir/ssh_host_ed25519_key.pub ]] ||
-    gum_exit "$dir/ssh_host_ed25519_key.pub missing"
-
-  # Determine hostname from key
-  local hostname
-  hostname="$(cut -d' ' -f3 <"$dir/ssh_host_ed25519_key.pub" | cut -d'@' -f1)"
-
-  # Copy existing public key to tmp dir
-  mkdir -p "$tmp"
-  cp -f "$dir/ssh_host_ed25519_key.pub" "$tmp/ssh_host_ed25519_key.pub"
-
-  # Loop until private key validated
+  # Loop until the derived identity matches the public file
+  local candidate
   while true; do
-
-    # Write the public ssh host key
-    gum input --placeholder "Enter 32-byte hex" | xargs |
-      derive hex "${hostname:-$(hostname)}" |
-      derive ssh >"$tmp/ssh_host_ed25519_key"
-
-    if sshed_verify "$tmp"; then
-      mv "$tmp/ssh_host_ed25519_key" "$dir/ssh_host_ed25519_key"
-      chmod 600 "$dir/ssh_host_ed25519_key"
-      rm -rf "$tmp"
-      break
-    fi
-
+    candidate="$(umask 077 && mktemp "$private.tmp.XXXXXX")"
+    gum input --password --placeholder "Enter 32-byte hex" | xargs |
+      derive id "$scheme" host "$host" age >"$candidate" || true
+    sshed_install "$candidate" "$private" "$public" && break
     sleep 1
-
   done
 
 }
@@ -104,43 +124,25 @@ sshed_import() {
 # ---------------------------------------------------------------------
 sshed_receive() {
 
-  local dir="${1:-$(pwd)}"
-  local tmp="$dir/tmp"
-
-  # Ensure public key exists
-  [[ -e $dir/ssh_host_ed25519_key.pub ]] ||
-    gum_exit "$dir/ssh_host_ed25519_key.pub missing"
+  local private="${1-}" public="${2-}"
+  [[ -n $private && -n $public ]] || gum_exit "Usage: sshed receive PRIVATE PUBLIC"
+  [[ -e $public ]] || gum_exit "$public missing"
+  mkdir -p "$(dirname "$private")"
 
   # Open port for netcat (if running as root)
   [[ "$(id -u)" == "0" ]] &&
     iptables -A INPUT -p tcp --dport 12345 -j ACCEPT
 
-  # Determine hostname from key
-  local hostname
-  hostname="$(cut -d' ' -f3 <"$dir/ssh_host_ed25519_key.pub" | cut -d'@' -f1)"
-
-  # Copy existing public key to tmp dir
-  mkdir -p "$tmp"
-  cp -f "$dir/ssh_host_ed25519_key.pub" "$tmp/ssh_host_ed25519_key.pub"
-
   # Demonstrate command to enter on client
-  gum_info "sshed send ${hostname:-$(hostname)} $(ipaddr lan)"
+  gum_info "sshed send $(hostname) $(ipaddr lan)"
 
-  # Loop until private key validated
+  # Loop until the received identity matches the public file
+  local candidate
   while true; do
-
-    # Wait for private key to be received over netcat
-    nc -l -N 12345 >"$tmp/ssh_host_ed25519_key"
-
-    if sshed_verify "$tmp"; then
-      mv "$tmp/ssh_host_ed25519_key" "$dir/ssh_host_ed25519_key"
-      chmod 600 "$dir/ssh_host_ed25519_key"
-      rm -rf "$tmp"
-      break
-    fi
-
+    candidate="$(umask 077 && mktemp "$private.tmp.XXXXXX")"
+    nc -l -N 12345 >"$candidate"
+    sshed_install "$candidate" "$private" "$public" && break
     sleep 1
-
   done
 
 }
@@ -178,22 +180,21 @@ sshed_send() {
   local host="${1-}"
   if [[ -z $host ]]; then
     # shellcheck disable=SC2046
-    host="$(gum choose --header="Hostname of this SSH host key:" $(dirs hosts | grep -v iso))"
+    host="$(gum choose --header="Host to send its identity to:" $(dirs hosts | grep -v iso))"
   fi
   [[ -z $host ]] && gum_exit "Missing host name"
 
   # Ensure IP is provided
   local ip="${2-}"
   if [[ -z $ip ]]; then
-    gum_head "IP address destination to send this SSH host key:"
+    gum_head "IP address of that host:"
     ip="$(input_ip)"
   fi
   [[ -z $ip ]] && gum_exit "Missing destination IP address"
 
-  # Send ssh key for selected host to provided IP address
+  # Send the host's age identity to the provided IP address
   agenix hex |
-    derive hex "$host" |
-    derive ssh |
+    derive id "$scheme" host "$host" age |
     nc -N "$ip" 12345
 
 }

@@ -35,12 +35,14 @@
   nix.sshServe = {
     enable = true;
     keys = let
-      userKeys = flake.lib.ls {
+      identities = flake.lib.identities.at flake;
+      users = flake.lib.ls {
         path = flake + /users;
-        dirsWith = ["id_ed25519.pub"];
+        dirsWith = [identities.current.userPrimaryPublicName];
+        asPath = false;
       };
     in
-      map builtins.readFile (flake.lib.identityRotation.keyFiles userKeys);
+      map builtins.readFile (identities.authorizedKeyFiles users);
   };
 
   # Automatic garbage collection

@@ -1,0 +1,3 @@
+# Ciphertext is binary: never convert line endings (core.autocrlf would
+# corrupt any .age file that happens to contain CR LF and no NUL byte).
+*.age binary

@@ -105,7 +105,14 @@ EOF
 # ---------------------------------------------------------------------
 rotation_state="secrets/rotation/state.json"
 rotation_root="secrets/rotation/next/hex.age"
-master_identity="${AGENIX_RUNTIME_DIR:-/tmp}/id_age"
+runtime_dir="${AGENIX_RUNTIME_DIR:-/tmp}"
+master_identity="$runtime_dir/id_age"
+# The next master shares agenix's second master slot during a rotation, so
+# rekeying can read the next root; it never goes to Git, even encrypted.
+next_master_identity="$runtime_dir/id_age_"
+next_master_file="secrets/id_age.age.next"
+next_master_public="secrets/id_age.pub.next"
+derivation_scheme="${derivation_scheme:-1}"
 
 nixos_rotation() {
   local cmd="${1:-status}"
@@ -119,11 +126,17 @@ nixos_rotation() {
     [[ $# -eq 1 && $1 =~ ^[0-9]+$ ]] || gum_exit "Usage: nixos rotation prepare INDEX"
     nixos_rotation_prepare "$1"
     ;;
+  push)
+    nixos_rotation_push "$@"
+    ;;
   switch)
     nixos_rotation_switch "$@"
     ;;
   finalize | f)
     nixos_rotation_finalize "$@"
+    ;;
+  retire)
+    nixos_rotation_retire "$@"
     ;;
   back)
     nixos_rotation_back
@@ -138,10 +151,18 @@ nixos_rotation_phase() {
   jq -r .phase "$rotation_state"
 }
 
+nixos_rotation_next_scheme() {
+  jq -r '.nextScheme // 2' "$rotation_state"
+}
+
 # Commands that rewrite fleet identities would race an in-progress rotation.
 identity_rotation_guard() {
   [[ $(nixos_rotation_phase) == idle ]] ||
     gum_exit "An identity rotation is in progress; see docs/seed-rotation.org"
+}
+
+nixos_rotation_hosts() {
+  dirs hosts | grep -v iso | sort
 }
 
 nixos_rotation_status() {
@@ -149,7 +170,7 @@ nixos_rotation_status() {
   phase="$(nixos_rotation_phase)"
   gum_info "Rotation phase: $phase"
   [[ $phase != idle ]] || return 0
-  gum_info "Next derivation index: $(jq -r .nextIndex "$rotation_state")"
+  gum_info "Next derivation index: $(jq -r .nextIndex "$rotation_state"), scheme $(nixos_rotation_next_scheme)"
   nixos_rotation_check || true
 }
 
@@ -157,7 +178,7 @@ nixos_rotation_status() {
 nixos_rotation_check() {
   local expected host actual status=0
   expected="$(nixos_rotation_phase) $(sha256sum "$rotation_root" | cut -d ' ' -f 1)"
-  for host in $(dirs hosts | grep -v iso | sort); do
+  for host in $(nixos_rotation_hosts); do
     if [[ " $* " == *" $host "* ]]; then
       gum_warn "$host skipped"
       continue
@@ -217,8 +238,21 @@ nixos_rotation_apply() {
   return "$status"
 }
 
+# Put the next master in agenix's second slot, from the runtime copy or the
+# passphrase-protected file that prepare wrote, and check it.
+nixos_rotation_unlock_next() {
+  [[ -f $next_master_public ]] || gum_exit "$next_master_public missing; run nixos rotation prepare"
+  if [[ ! -s $next_master_identity || $(derive public <"$next_master_identity") != "$(xargs <"$next_master_public")" ]]; then
+    [[ -f $next_master_file ]] || gum_exit "$next_master_file missing; re-run prepare with the same hex"
+    gum_info "Enter the passphrase of the next master identity"
+    (umask 077 && age -d -o "$next_master_identity" "$next_master_file")
+  fi
+  [[ $(derive public <"$next_master_identity") == "$(xargs <"$next_master_public")" ]] ||
+    gum_exit "$next_master_identity is not the next master"
+}
+
 nixos_rotation_prepare() {
-  local index="$1" root confirm=""
+  local index="$1" root confirm="" scheme=2 master public encrypted
   identity_rotation_guard
   gum confirm "Derive Seeds (BIP-85) > 32-bytes hex > Index Number $index (new seed)"
 
@@ -233,40 +267,117 @@ nixos_rotation_prepare() {
   [[ $root == "$confirm" ]] || gum_exit "The two entries differ"
   root="$(xargs <<<"${root,,}")"
   [[ $root =~ ^[0-9a-f]{64}$ ]] || gum_exit "Expected 64 hexadecimal characters"
-  [[ $(derive age <<<"$root" | derive public) != "$(xargs <secrets/id_age.pub)" ]] ||
+  [[ $(derive id "$derivation_scheme" master fleet age <<<"$root" | derive public) != "$(xargs <secrets/id_age.pub)" ]] ||
     gum_exit "This is the current root"
 
   agenix unlock quiet
-  nixos_rotation_apply nixos_rotation_prepare_tree "$index" "$root"
-  gum_info "Prepared. Commit, deploy every host, then run: nixos rotation switch"
+
+  # The next master: in the runtime slot for rekeying, and protected by a new
+  # passphrase in a file Git ignores. Neither the root nor the master is
+  # ever encrypted to a classic key.
+  umask 077
+  master="$(mktemp)"
+  encrypted="$(mktemp)"
+  # shellcheck disable=SC2064 # remove these exact files even after the function returns
+  trap "rm -f -- '$master' '$encrypted'" EXIT
+  derive id "$scheme" master fleet age <<<"$root" >"$master"
+  public="$(derive public <"$master")"
+  gum_info "Choose a passphrase for the new master identity"
+  age -e -p -o "$encrypted" "$master"
+  [[ $(age -d "$encrypted" | derive public) == "$public" ]] || gum_exit "The new passphrase did not decrypt"
+
+  nixos_rotation_apply nixos_rotation_prepare_tree "$index" "$scheme" "$public" "$master" <<<"$root"
+  mv "$encrypted" "$next_master_file"
+  cp "$master" "$next_master_identity"
+  gum_info "Prepared. Commit, deploy every host, then run: nixos rotation push"
 }
 
 nixos_rotation_prepare_tree() {
-  local index="$1" root="$2"
+  local index="$1" scheme="$2" public="$3" master="$4" root
+  root="$(cat)"
   mkdir -p "$(dirname "$rotation_root")"
-  age -e -R secrets/id_age.pub -o "$rotation_root" <<<"$root"
-  nixos_write_identities "$root" "$index" .next
-  jq -n --argjson index "$index" '{phase: "prepare", nextIndex: $index}' >"$rotation_state"
+  # Only the next post-quantum master can read the next root.
+  age -e -r "$public" -o "$rotation_root" <<<"$root"
+  printf '%s\n' "$public" >"$next_master_public"
+  nixos_write_identities "$root" "$index" "$scheme" .next
+  jq -n --argjson index "$index" --argjson scheme "$scheme" \
+    '{phase: "prepare", nextIndex: $index, nextScheme: $scheme}' >"$rotation_state"
   git add -A
+  cp "$master" "$next_master_identity"
   agenix rekey -a
+}
+
+# Deliver each host's next age identity, the one private item it cannot
+# derive before it holds the next root. It goes over SSH with post-quantum key
+# exchange, and the host keeps it only if it matches the public file that the
+# prepare generation installed.
+nixos_rotation_push() {
+  [[ $(nixos_rotation_phase) == prepare ]] || gum_exit "Push runs in the prepare phase"
+  nixos_rotation_unlock_next
+  local scheme host private storage status=0
+  local -a hosts=("$@")
+  scheme="$(nixos_rotation_next_scheme)"
+  private="$(derive files "$scheme" host-age | cut -d ' ' -f 1).next"
+  ((${#hosts[@]})) || mapfile -t hosts < <(nixos_rotation_hosts)
+  for host in "${hosts[@]}"; do
+    [[ -d hosts/$host ]] || gum_exit "Unknown host: $host"
+    storage="$(nix eval --raw ".#nixosConfigurations.$host.config.persist.storage.path")"
+    # shellcheck disable=SC2016 # expanded on the host
+    if age -d -i "$next_master_identity" "$rotation_root" |
+      derive id "$scheme" host "$host" age |
+      ssh -o KexAlgorithms=mlkem768x25519-sha256 -o ConnectTimeout=10 "root@$host" \
+        "set -e; umask 077; key=$storage/$private" '
+          tmp="$(mktemp "$key.tmp.XXXXXX")"
+          cat >"$tmp"
+          if sshed verify-pair "$tmp" "$key.pub" >/dev/null; then
+            mv -f "$tmp" "$key"
+            systemctl restart identity-rotation-ready.service || true
+          else
+            rm -f "$tmp"
+            echo "pushed identity does not match $key.pub; deploy the prepare generation first" >&2
+            exit 1
+          fi'; then
+      gum_info "$host received its next identity"
+    else
+      gum_warn "$host did not take its next identity"
+      status=1
+    fi
+  done
+  return "$status"
 }
 
 nixos_rotation_switch() {
   [[ $(nixos_rotation_phase) == prepare ]] || gum_exit "Run nixos rotation prepare first"
   nixos_rotation_require_ready switch "$@"
   agenix unlock quiet
+  nixos_rotation_unlock_next
   nixos_rotation_apply nixos_rotation_set_phase switch
-  gum_info "Switched. Commit, deploy every host with boot and reboot it, then run: nixos rotation finalize"
+  gum_info "Switched. Commit, deploy every host with boot and reboot it, add the new keys to outside services, then run: nixos rotation finalize"
+  nixos_rotation_external_keys
+}
+
+# Keys that outside services (GitHub, macOS hosts, phones) need before finalize
+nixos_rotation_external_keys() {
+  local user file
+  for user in $(dirs users | sort); do
+    for file in users/"$user"/id_primary.pub.next users/"$user"/id_legacy.pub.next; do
+      [[ -f $file ]] && gum_show "$file: $(cut -d ' ' -f 1 "$file")"
+    done
+  done
+  return 0
 }
 
 nixos_rotation_back() {
   agenix unlock quiet
   case "$(nixos_rotation_phase)" in
   switch)
+    nixos_rotation_unlock_next
     nixos_rotation_apply nixos_rotation_set_phase prepare
     ;;
   prepare)
     nixos_rotation_apply nixos_rotation_cancel_tree
+    rm -f "$next_master_file" "$next_master_identity"
+    agenix unlock quiet
     ;;
   *)
     gum_exit "No rotation in progress"
@@ -284,7 +395,7 @@ nixos_rotation_set_phase() {
 
 nixos_rotation_cancel_tree() {
   rm -r "$(dirname "$rotation_root")"
-  rm -f hosts/*/ssh_host_ed25519_key.pub.next users/*/id_*.pub.next
+  rm -f hosts/*/*.pub.next users/*/*.pub.next "$next_master_public"
   jq -n '{phase: "idle"}' >"$rotation_state"
   git add -A
   agenix rekey -a
@@ -294,34 +405,35 @@ nixos_rotation_finalize() {
   [[ $(nixos_rotation_phase) == switch ]] || gum_exit "Run nixos rotation switch first"
   nixos_rotation_require_ready finalize "$@"
   agenix unlock quiet
+  nixos_rotation_unlock_next
 
-  local master encrypted
+  local master
   umask 077
   master="$(mktemp)"
-  encrypted="$(mktemp)"
-  # shellcheck disable=SC2064 # remove these exact files even after the function returns
-  trap "rm -f -- '$master' '$encrypted'" EXIT
-  age -d -i "$master_identity" "$rotation_root" | derive age >"$master"
-  gum_info "Choose a passphrase for the new master identity"
-  age -e -p -o "$encrypted" "$master"
+  # shellcheck disable=SC2064 # remove this exact file even after the function returns
+  trap "rm -f -- '$master'" EXIT
+  cp "$next_master_identity" "$master"
 
   nixos_rotation_apply nixos_rotation_finalize_tree "$master"
 
   # Keep the previous master until every host runs the final generation.
   mv secrets/id_age.age secrets/id_age.age.previous
-  mv "$encrypted" secrets/id_age.age
+  mv "$next_master_file" secrets/id_age.age
   agenix lock >/dev/null
   agenix unlock <"$master"
-  gum_info "Finalized. Commit and deploy every host, then delete secrets/id_age.age.previous"
+  gum_info "Finalized. Commit and deploy every host, then run: nixos rotation retire"
 }
 
 nixos_rotation_finalize_tree() {
-  local master="$1" index root public source next
+  local master="$1" index scheme old_scheme root public source next file slot kind
   index="$(jq -r .nextIndex "$rotation_state")"
-  root="$(age -d -i "$master_identity" "$rotation_root")"
+  scheme="$(nixos_rotation_next_scheme)"
+  old_scheme="$derivation_scheme"
+  root="$(age -d -i "$master" "$rotation_root")"
   public="$(derive public <"$master")"
+  [[ $public == "$(xargs <"$next_master_public")" ]] || gum_exit "The next master does not match $next_master_public"
 
-  # Re-encrypt every source secret from the current master to the new one.
+  # Re-encrypt every source secret from the current master to the new one alone.
   for source in $(git ls-files '*.age' | grep -Ev '^secrets/(nixos|home|rotation)/|^secrets/hex\.age$'); do
     age -d -i "$master_identity" "$source" | age -e -r "$public" -o "$source.new"
     age -d -i "$master" "$source.new" >/dev/null
@@ -329,23 +441,83 @@ nixos_rotation_finalize_tree() {
   done
   age -e -r "$public" -o secrets/hex.age <<<"$root"
   printf '%s\n' "$public" >secrets/id_age.pub
+  rm "$next_master_public"
 
   # Derive canonical identities from the root and confirm prepare staged the same ones.
-  nixos_write_identities "$root" "$index"
-  for next in hosts/*/ssh_host_ed25519_key.pub.next users/*/id_*.pub.next; do
+  nixos_write_identities "$root" "$index" "$scheme"
+  for next in hosts/*/*.pub.next users/*/*.pub.next; do
+    [[ -e $next ]] || continue
     cmp -s "$next" "${next%.next}" || gum_exit "${next%.next} does not match its prepared identity"
     rm "$next"
   done
 
+  # Public files of the old scheme that the new one does not use
+  for kind in host user; do
+    while read -r file slot; do
+      derive files "$scheme" "$kind" | grep -q "^$file " && continue
+      rm -f "${kind}s"/*/"$file"
+    done < <(derive files "$old_scheme" "$kind")
+  done
+
   [[ $(grep -c 'derivationIndex = [0-9]*;' flake.nix) -eq 1 ]] || gum_exit "derivationIndex not found in flake.nix"
-  sed -i "s/derivationIndex = [0-9]*;/derivationIndex = $index;/" flake.nix
+  [[ $(grep -c 'derivationScheme = [0-9]*;' flake.nix) -eq 1 ]] || gum_exit "derivationScheme not found in flake.nix"
+  sed -i -e "s/derivationIndex = [0-9]*;/derivationIndex = $index;/" \
+    -e "s/derivationScheme = [0-9]*;/derivationScheme = $scheme;/" flake.nix
   rm -r "$(dirname "$rotation_root")"
-  jq -n '{phase: "idle"}' >"$rotation_state"
+  jq -n --argjson scheme "$old_scheme" '{phase: "idle", retire: {scheme: $scheme}}' >"$rotation_state"
   git add -A
 
   # Rekey with the new master in the previous-identity slot.
   cp "$master" "${master_identity}_"
   agenix rekey -a
+}
+
+# After every host runs the finalized generation: delete the old scheme's
+# private files and the .next links on each host, then the previous master.
+# Generations from before the switch can no longer decrypt; boot menus keep
+# them until they are garbage collected.
+nixos_rotation_retire() {
+  identity_rotation_guard
+  local old_scheme host storage status=0 file
+  old_scheme="$(jq -r '.retire.scheme // empty' "$rotation_state")"
+  [[ -n $old_scheme ]] || gum_exit "Nothing to retire"
+  local -a hosts=("$@") old=()
+  ((${#hosts[@]})) || mapfile -t hosts < <(nixos_rotation_hosts)
+
+  # Old private host files no current file reuses, and every .next link
+  mapfile -t old < <(
+    derive files "$old_scheme" host-age | cut -d ' ' -f 1
+    derive files "$old_scheme" host | grep -v ' age$' | sed 's|^\([^ ]*\)\.pub .*|etc/ssh/\1|'
+    [[ $old_scheme != 1 ]] || echo etc/ssh/ssh_host_rsa_key
+  )
+  for host in "${hosts[@]}"; do
+    storage="$(nix eval --raw ".#nixosConfigurations.$host.config.persist.storage.path")"
+    local -a paths=()
+    for file in "${old[@]}"; do
+      [[ $(derive files "$derivation_scheme" host-age | cut -d ' ' -f 1) == "$file" ]] && continue
+      paths+=("$storage/$file" "$storage/$file.pub")
+    done
+    # shellcheck disable=SC2016 # expanded on the host
+    if ssh -o ConnectTimeout=10 "root@$host" "set -e; rm -f ${paths[*]}" '
+        find '"$storage"'/etc -name "*.next" -type l -delete
+        for home in /root /home/*; do
+          for key in id_ed25519 id_ed25519.next; do
+            if [[ -f $home/.ssh/$key.pub ]] && grep -q "@bip85-hex32-index" "$home/.ssh/$key.pub"; then
+              rm -f "$home/.ssh/$key" "$home/.ssh/$key.pub"
+            fi
+          done
+        done'; then
+      gum_info "$host retired its old identities"
+    else
+      gum_warn "$host could not be reached"
+      status=1
+    fi
+  done
+  ((status == 0)) || gum_exit "Retire again once every host is reachable"
+  rm -f secrets/id_age.age.previous
+  jq -n '{phase: "idle"}' >"$rotation_state"
+  git add "$rotation_state"
+  gum_info "Retired. Commit, then retire the old seed plates and passphrase."
 }
 
 # ---------------------------------------------------------------------
@@ -630,20 +802,23 @@ nixos_add_host() {
 # GENERATE
 # ---------------------------------------------------------------------
 # Write public identities for every host and user derived from a fleet root.
+# Write every public identity derived from ROOT for SCHEME, with SUFFIX
+# (.next during a rotation). `derive files` names the files.
 nixos_write_identities() {
-  local root="$1" path="bip85-hex32-index$2" suffix="${3-}" host user
+  local root="$1" path="bip85-hex32-index$2" scheme="$3" suffix="${4-}" host user file slot
   for host in $(dirs hosts | grep -v iso); do
-    derive hex "$host" <<<"$root" | derive ssh | derive public "$host@$path" \
-      >"hosts/$host/ssh_host_ed25519_key.pub$suffix"
-    gum_show "./hosts/$host/ssh_host_ed25519_key.pub$suffix"
+    while read -r file slot; do
+      derive id "$scheme" host "$host" "$slot" <<<"$root" | derive public "$host@$path" \
+        >"hosts/$host/$file$suffix"
+      gum_show "./hosts/$host/$file$suffix"
+    done < <(derive files "$scheme" host)
   done
   for user in $(dirs users); do
-    derive hex "$user" <<<"$root" | derive ssh | derive public "$user@$path" \
-      >"users/$user/id_ed25519.pub$suffix"
-    derive hex "$user" <<<"$root" | derive age | derive public \
-      >"users/$user/id_age.pub$suffix"
-    gum_show "./users/$user/id_ed25519.pub$suffix"
-    gum_show "./users/$user/id_age.pub$suffix"
+    while read -r file slot; do
+      derive id "$scheme" user "$user" "$slot" <<<"$root" | derive public "$user@$path" \
+        >"users/$user/$file$suffix"
+      gum_show "./users/$user/$file$suffix"
+    done < <(derive files "$scheme" user)
   done
 }
 
@@ -659,8 +834,8 @@ nixos_generate() {
 
   # Generate SSH keys and age identities for hosts and users
   gum_info "Generating identities..."
-  nixos_write_identities "$(agenix hex)" "$derivation_index"
-  git add hosts/*/ssh_host_ed25519_key.pub users/*/id_ed25519.pub users/*/id_age.pub 2>/dev/null || true
+  nixos_write_identities "$(agenix hex)" "$derivation_index" "$derivation_scheme"
+  git add hosts/*/*.pub users/*/*.pub 2>/dev/null || true
 
   # Ensure Certificate Authority exists
   if [[ -s zones/ca.crt && -s zones/ca.age ]]; then
@@ -920,14 +1095,14 @@ nixos_rollback() {
 # ---------------------------------------------------------------------
 nixos_sim() {
 
-  # Derive ssh private key
-  agenix hex |
-    derive hex sim |
-    derive ssh >hosts/sim/ssh_host_ed25519_key &&
-    chmod 600 hosts/sim/ssh_host_ed25519_key
+  # Derive the sim's primary SSH host key, which root on the sim also accepts
+  local key
+  key="hosts/sim/$(derive files "$derivation_scheme" host | head -n 1 | cut -d ' ' -f 1)"
+  key="${key%.pub}"
+  (umask 077 && agenix hex | derive id "$derivation_scheme" host sim ssh >"$key")
 
   # Set path to ssh private key in env variable
-  export NIX_SSHOPTS="-p 2222 -i hosts/sim/ssh_host_ed25519_key"
+  export NIX_SSHOPTS="-p 2222 -i $key"
 
   [[ -e hosts/sim/disk1.img ]] || nix run nixpkgs#qemu-img create -f qcow2 hosts/sim/disk1.img 100G
   [[ -e hosts/sim/disk2.img ]] || nix run nixpkgs#qemu-img create -f qcow2 hosts/sim/disk2.img 100G

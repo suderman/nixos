@@ -12,4 +12,9 @@
 /secrets/id_age_
 /secrets/id_age.age
 /secrets/id_age.age.previous
+# The next master during a rotation: never committed, even encrypted
+/secrets/id_age.age.next
+# Private host keys (nixos sim writes its own)
 ssh_host_ed25519_key
+ssh_host_key
+ssh_host_legacy_key

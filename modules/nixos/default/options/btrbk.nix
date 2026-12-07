@@ -10,12 +10,14 @@
   cfg = config.services.btrbk;
   inherit (lib) mkAfter mkIf mkOption types;
   inherit (flake.lib) identityRotation;
+  identities = flake.lib.identities.at flake;
 
-  # Path to private and public ssh key
-  sshKey = "/etc/btrbk/id_ed25519";
-  sshPubKey = flake + /users/btrbk/id_ed25519.pub;
-  nextSshKey = "${sshKey}.next";
-  nextSshPubKey = identityRotation.nextPath sshPubKey;
+  # The btrbk user's primary SSH key of a generation, in /etc/btrbk
+  keyOf = gen: {
+    private = "/etc/btrbk/${gen.userPrimary.name}${gen.suffix}";
+    public = gen.userPrimaryPublic "btrbk";
+    inherit gen;
+  };
 
   # Enable if there are any volumes set (default true)
   enable = builtins.length (builtins.attrNames cfg.volumes) > 0;
@@ -38,7 +40,7 @@ in {
         key = builtins.readFile publicKey;
         roles = ["info" "source" "target" "delete" "snapshot" "send" "receive"];
       })
-      (identityRotation.keyFiles [sshPubKey]);
+      (identities.authorizedKeyFiles ["btrbk"]);
 
     # Extra packages for btrbk
     environment.systemPackages = [pkgs.lz4 pkgs.mbuffer];
@@ -51,10 +53,7 @@ in {
         stream_buffer = "256m";
         snapshot_dir = "snapshots";
         ssh_user = "btrbk";
-        ssh_identity =
-          if identityRotation.useNext
-          then nextSshKey
-          else sshKey;
+        ssh_identity = (keyOf identities.active).private;
       };
       split = lib.listToAttrs (lib.concatLists (lib.mapAttrsToList (path: targets: let
         name = builtins.baseNameOf path;
@@ -211,43 +210,46 @@ in {
     system.activationScripts.users.text = let
       inherit (perSystem.self) mkScript;
       inherit (config.identityRotation) currentHexPath nextHexPath;
+      write = key: root:
+        # bash
+        ''
+          cat ${key.public} >${key.private}.pub
+          ${lib.optionalString (root != null) ''
+            if [[ -f ${root} ]]; then
+              ${identities.writePrivate pkgs {
+                inherit root;
+                inherit (key) gen;
+                kind = "user";
+                subject = "btrbk";
+                slot = "ssh";
+                path = key.private;
+                public = "${key.private}.pub";
+              }}
+            fi
+          ''}
+        '';
+      next = keyOf identities.next;
 
       # Derive ssh key for btrbk user
       text =
         # bash
         ''
-          mkdir -p $(dirname ${sshKey})
-          cd $(dirname ${sshKey})
-
-          # Copy public ssh user key from this repo
-          cat ${sshPubKey} > ${sshKey}.pub
-
-          write_btrbk_identity() {
-            local root="$1" private_key="$2" public_key="$3"
-            derive hex btrbk <"$root" | derive ssh >"$private_key"
-            sshed verify-pair "$private_key" "$public_key"
-          }
-
-          # Derive private ssh user key and verify
-          if [[ -f ${currentHexPath} ]]; then
-            write_btrbk_identity ${currentHexPath} ${sshKey} ${sshKey}.pub
-          fi
-
-          ${lib.optionalString identityRotation.active ''
-            cat ${nextSshPubKey} >${nextSshKey}.pub
-            test -f ${nextHexPath}
-            write_btrbk_identity ${nextHexPath} ${nextSshKey} ${nextSshKey}.pub
-          ''}
+          mkdir -p /etc/btrbk
+          ${write (keyOf identities.current) currentHexPath}
+          ${lib.optionalString identityRotation.active (write next nextHexPath)}
           ${lib.optionalString (!identityRotation.active) ''
-            rm -f ${nextSshKey} ${nextSshKey}.pub
+            rm -f ${next.private} ${next.private}.pub
           ''}
 
           # Ensure proper permissions and ownership
-          [[ -f ${sshKey} ]] && chmod 600 ${sshKey}
-          [[ -f ${sshKey}.pub ]] && chmod 644 ${sshKey}.pub
-          [[ -f ${nextSshKey} ]] && chmod 600 ${nextSshKey}
-          [[ -f ${nextSshKey}.pub ]] && chmod 644 ${nextSshKey}.pub
-          chown btrbk:btrbk ${sshKey}*
+          for file in /etc/btrbk/id_*; do
+            [[ -f $file ]] || continue
+            case "$file" in
+            *.pub) chmod 644 "$file" ;;
+            *) chmod 600 "$file" ;;
+            esac
+            chown btrbk:btrbk "$file"
+          done
         '';
 
       path = [perSystem.self.derive perSystem.self.sshed];

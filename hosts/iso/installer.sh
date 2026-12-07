@@ -47,8 +47,8 @@ main() {
   # Destroy, format, and mount disks
   set_disks "$diskcfg"
 
-  # Receive ssh host key
-  set_hostkey "$hostdir" "/mnt/$storage/etc/ssh"
+  # Receive the host age identity
+  set_hostkey "$hostdir" "/mnt/$storage"
 
   # Persist hostename and save copy of repo
   echo "$hostname" >/mnt/$storage/etc/hostname
@@ -107,18 +107,18 @@ set_disks() {
   fi
 }
 
-# Offer to receive/import SSH host key ahead of nixos installation
+# Offer to receive/import the host age identity ahead of nixos installation.
+# It is the only private item a host needs; the rest derives from the root.
 set_hostkey() {
-  local hostdir="${1}"
-  local sshdir="${2}"
-  mkdir -p "$sshdir"
-  cp -f "$hostdir/ssh_host_ed25519_key.pub" "$sshdir/ssh_host_ed25519_key.pub"
-  if gum confirm "Configure SSH host key?" --affirmative="Now" --negative="Later"; then
-    if gum confirm "Receive key from another host or manually type hex?" \
-      --affirmative="Receive SSH key" --negative="Import 32-byte hex"; then
-      nix run /etc/nixos#sshed receive "$sshdir"
+  local hostdir="${1}" storage="${2}" hostname private public
+  hostname="$(basename "$hostdir")"
+  { read -r private && read -r public; } < <(nix run /etc/nixos#sshed paths "$storage" "$hostdir")
+  if gum confirm "Configure host identity?" --affirmative="Now" --negative="Later"; then
+    if gum confirm "Receive identity from another host or manually type hex?" \
+      --affirmative="Receive identity" --negative="Import 32-byte hex"; then
+      nix run /etc/nixos#sshed receive "$private" "$public"
     else
-      nix run /etc/nixos#sshed import "$sshdir"
+      nix run /etc/nixos#sshed import "$private" "$public" "$hostname"
     fi
   fi
 }

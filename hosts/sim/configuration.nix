@@ -19,9 +19,8 @@
     # users.users.jon.password = "x";
 
     # Grant ssh host key access to root login
-    users.users.root.openssh.authorizedKeys.keyFiles = [
-      ./ssh_host_ed25519_key.pub
-    ];
+    users.users.root.openssh.authorizedKeys.keyFiles =
+      map (g: builtins.head (g.hostSshPublic "sim")) (flake.lib.identities.at flake).held;
 
     environment.systemPackages = [
       pkgs.mesa

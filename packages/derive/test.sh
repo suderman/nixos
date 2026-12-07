@@ -240,3 +240,41 @@ CONFIG
   fi
 fi
 cd - >/dev/null
+
+# The identity table (derive id): scheme 1 reproduces today's v1 pipelines
+# and scheme 2 maps onto v2. v1 SSH files carry random check integers, so SSH
+# slots compare public keys.
+id_matches() {
+  local description="$1" expected="$2"
+  shift 2
+  local actual
+  actual="$(printf '%s' "$root" | "$derive_bin" id "$@")"
+  if [[ $1 == 1 && $4 =~ ^ssh || $1 == 1 && $2 == host && $4 == age ]]; then
+    actual="$(printf '%s\n' "$actual" | "$derive_bin" public)"
+  fi
+  assert_equal "$expected" "$actual" "derive id $*: $description"
+}
+id_matches "v1 host key" "$(derive_hex "$root" hub | "$derive_bin" ssh | "$derive_bin" public)" 1 host hub ssh
+id_matches "v1 host key" "$(derive_hex "$root" hub | "$derive_bin" ssh | "$derive_bin" public)" 1 host hub ssh-legacy
+id_matches "v1 host age is the host key" "$(derive_hex "$root" hub | "$derive_bin" ssh | "$derive_bin" public)" 1 host hub age
+id_matches "v1 user key" "$(derive_hex "$root" jon | "$derive_bin" ssh | "$derive_bin" public)" 1 user jon ssh
+id_matches "v1 user age" "$(derive_hex "$root" jon | "$derive_bin" age)" 1 user jon age
+id_matches "v1 master" "$(printf '%s' "$root" | "$derive_bin" age)" 1 master fleet age
+id_matches "v1 machine-id" "$(derive_hex "$root" hub 32)" 1 host hub machine-id
+id_matches "v1 password salt" "${root:0:16}" 1 user jon password-salt
+id_matches "v1 value" "$(printf '%s' "$root" | "$derive_bin" hex mqtt:hub:jon 32)" 1 secret mqtt:hub:jon value 32
+id_matches "v2 host key" "$(v2 host hub ssh-mldsa44-ed25519)" 2 host hub ssh
+id_matches "v2 legacy host key" "$(v2 host hub ssh-ed25519)" 2 host hub ssh-legacy
+id_matches "v2 host age" "$(v2 host hub age-mlkem768x25519)" 2 host hub age
+id_matches "v2 user key" "$(v2 user jon ssh-mldsa44-ed25519)" 2 user jon ssh
+id_matches "v2 master" "$(v2 master fleet age-mlkem768x25519)" 2 master fleet age
+id_matches "v2 machine-id" "$(v2 host hub machine-id 32)" 2 host hub machine-id
+id_matches "v2 password salt" "$(v2 user jon password-salt 16)" 2 user jon password-salt
+id_matches "v2 value" "$(v2 secret mqtt:hub:jon value 32)" 2 secret mqtt:hub:jon value 32
+for bad in "3 host hub ssh" "1 master other age" "1 host hub password-salt" "2 user jon machine-id" "1 device hub ssh"; do
+  # shellcheck disable=SC2086
+  if printf '%s' "$root" | "$derive_bin" id $bad >/dev/null 2>&1; then
+    printf 'FAIL: derive id accepted %s\n' "$bad" >&2
+    exit 1
+  fi
+done

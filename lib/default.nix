@@ -27,6 +27,9 @@ in rec {
   # Fleet-wide identity rotation phase
   identityRotation = import ./identityRotation.nix args;
 
+  # Names, schemes and trust sets of derived identities
+  identities = import ./identities.nix args;
+
   # List directories and files that can be imported by nix
   ls = import ./ls.nix args;
 

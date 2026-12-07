@@ -5,30 +5,34 @@
   ...
 }: let
   inherit (flake.lib) identityRotation;
+  identities = flake.lib.identities.at flake;
   isHome = builtins.hasAttr "home" config;
   hostName = config.networking.hostName;
   username = config.home.username or "";
 
-  # Public key that generated ciphertext is encrypted to
-  currentPub = let
-    agePub = flake + /users/${username}/id_age.pub;
-    sshPub = flake + /hosts/${hostName}/ssh_host_ed25519_key.pub;
+  # Public key that generated ciphertext is encrypted to: the user's age
+  # recipient for Home Manager, the host's for NixOS, else the master.
+  recipientFor = gen: let
+    userPub = gen.userAgePublic username;
+    hostPub = gen.hostAgePublic hostName;
   in
-    if builtins.pathExists agePub
-    then agePub
-    else if builtins.pathExists sshPub
-    then sshPub
-    else flake + /secrets/id_age.pub;
-  nextPub = identityRotation.nextPath currentPub;
+    if builtins.pathExists userPub
+    then userPub
+    else if builtins.pathExists hostPub
+    then hostPub
+    else flake + /secrets/id_age.pub${gen.suffix};
+  currentPub = recipientFor identities.current;
+  nextPub = recipientFor identities.next;
 
   # Targets rotate when prepare has written their next public key
   rotating = identityRotation.active && builtins.pathExists nextPub;
   useNext = rotating && identityRotation.useNext;
 
-  currentIdentity =
+  # Age identity that decrypts this target's ciphertext
+  identityFor = gen:
     if isHome
-    then "${config.home.homeDirectory}/.config/age/id_age"
-    else "${config.persist.storage.path}/etc/ssh/ssh_host_ed25519_key";
+    then "${config.home.homeDirectory}/.config/age/id_age${gen.suffix}"
+    else "${config.persist.storage.path}/${gen.hostAgePrivate}";
 in {
   options.identityRotation = {
     active = lib.mkOption {
@@ -44,7 +48,7 @@ in {
     nextHexPath = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       readOnly = true;
-      description = "Decrypted next fleet root on NixOS targets during a rotation";
+      description = "Decrypted next fleet root on NixOS targets in the switch phase";
     };
     hexPath = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -60,8 +64,11 @@ in {
         if isHome
         then null
         else config.age.secrets.hex.path;
+      # The next root reaches hosts only once they switch, encrypted to their
+      # next (post-quantum) recipient; in prepare they hold only the pushed
+      # next age identity.
       nextHexPath =
-        if rotating && !isHome
+        if useNext && !isHome
         then config.age.secrets.hex-next.path
         else null;
       hexPath =
@@ -73,11 +80,12 @@ in {
     # https://github.com/ryantm/agenix
     age = {
       # List of recipient keys (age or ssh) used to decrypt secrets
+      # Never a hybrid SSH key: age cannot read one and would fail every secret.
       identityPaths =
-        [currentIdentity]
-        ++ lib.optional rotating (identityRotation.nextPath currentIdentity);
+        [(identityFor identities.current)]
+        ++ lib.optional rotating (identityFor identities.next);
 
-      secrets = lib.optionalAttrs (rotating && !isHome) {
+      secrets = lib.optionalAttrs (useNext && !isHome) {
         hex-next.rekeyFile = flake + /secrets/rotation/next/hex.age;
       };
 

@@ -276,7 +276,7 @@ in {
       inherit (perSystem.self) derive mkScript;
       hex = config.identityRotation.hexPath;
       writeSecret = secret: ''
-        derive hex ${lib.escapeShellArg secret.salt} 32 <${hex} >"$tmp"
+        ${(flake.lib.identities.at flake).active.derive "secret" secret.salt "value 32"} <${hex} >"$tmp"
         install -m600 -o root -g root "$tmp" ${lib.escapeShellArg "${secretDir}/${secret.name}"}
       '';
       writeEnvironment = secret: ''

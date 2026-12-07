@@ -7,8 +7,14 @@ This tree is the source of truth for user-level identity material:
 
 - NixOS user metadata from `default.nix`
 - encrypted password in `password.age`
-- generated SSH public key in `id_ed25519.pub`
-- generated age public key in `id_age.pub`
+- generated public keys, named by the derivation scheme (`lib/identities.nix`):
+  - scheme 1: SSH key `id_ed25519.pub`, age recipient `id_age.pub`
+  - scheme 2: hybrid ML-DSA-44 + Ed25519 SSH key `id_primary.pub`, Ed25519
+    legacy key `id_legacy.pub` for services without hybrid support, and
+    post-quantum age recipient `id_age.pub`
+- `openssh.authorizedUsers`: fleet users whose primary keys may log in to this
+  account; `lib/users.nix` turns it into `authorizedKeys.keyFiles` for the
+  current scheme (and the next one during a rotation)
 
 Examples in this repo include both normal login users (`jon`, `ness`, `june`) and
 system users (`root`, `btrbk`, `beszel`).

@@ -68,13 +68,7 @@ credentials. Recheck this table against =git ls-files '*.age'=, excluding
    =derivationIndex = 0=, then =agenix edit= each reissued secret. For the CA,
    remove =zones/ca.crt= and =zones/ca.age= and run =nixos generate=, which
    creates a new CA and rekeys. Commit and push.
-5. *Deliver host keys out of band.* An attacker with the old root can impersonate
-   every host, so do not send new private keys over the network. For each host,
-   derive its key on the operator (=agenix hex | derive hex HOST | derive ssh=)
-   and install it at =/mnt/main/storage/etc/ssh/ssh_host_ed25519_key=, mode
-   =0600=, through a physical or provider console, or reinstall the host. Then
-   deploy and reboot. A host whose key does not match waits at boot for
-   =sshed send=, which is unencrypted; use it only on a network you trust.
+5. *Deliver host identities out of band.* An attacker with the old root can impersonate every host, so do not send new private keys over the network. Each host needs one private item, its age identity; its SSH host keys and everything else derive from the root in activation (in derivation scheme 1 the age identity is the SSH host key itself). For each host, derive it on the operator (=agenix hex | derive id SCHEME host HOST age=, with =SCHEME= from =derivationScheme= in =flake.nix=) and install it, mode =0600=, at the path =sshed paths /mnt/main/storage hosts/HOST= prints, through a physical or provider console, or reinstall the host and type the hex with =sshed import=. Then deploy and reboot. A host whose identity does not match waits at boot for =sshed send=, which is unencrypted; use it only on a network you trust.
 6. *Clean up.* Reinstall the new CA on clients (see the zone READMEs), re-enrol
    Tailscale on any host where root was exposed, destroy the old seed plates,
    and delete =secrets/id_age.age.previous=.

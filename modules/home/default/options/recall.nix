@@ -3,6 +3,7 @@
   lib,
   pkgs,
   perSystem,
+  flake,
   ...
 }: let
   cfg = config.services.recall;
@@ -98,7 +99,7 @@ in {
               // {
                 Type = "simple";
                 Environment = "SSH_AUTH_SOCK=%t/${config.programs.ssh.agentSocket}";
-                ExecStart = "${pkgs.openssh}/bin/ssh -F /dev/null -i %h/.ssh/id_ed25519 -i %h/.ssh/id_rsa -o IdentitiesOnly=yes -S none -o ControlMaster=no -o BatchMode=yes -o StrictHostKeyChecking=yes -o RemoteCommand=none -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -N -R 127.0.0.1:8042:127.0.0.1:8042 bub";
+                ExecStart = "${pkgs.openssh}/bin/ssh -F /dev/null ${lib.concatMapStrings (k: "-i %h/${k.path} ") (flake.lib.identities.at flake).active.userSshPrivate}-i %h/.ssh/id_rsa -o IdentitiesOnly=yes -S none -o ControlMaster=no -o BatchMode=yes -o StrictHostKeyChecking=yes -o RemoteCommand=none -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -N -R 127.0.0.1:8042:127.0.0.1:8042 bub";
                 Restart = "on-failure";
                 RestartSec = 15;
               };

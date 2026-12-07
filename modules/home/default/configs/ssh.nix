@@ -20,6 +20,7 @@
   # }
   inherit (flake.networking) zones;
   inherit (flake.lib) identityRotation;
+  identities = flake.lib.identities.at flake;
   zoneNames = builtins.attrNames zones;
 
   # NixOS hosts declared in `hosts/<name>/configuration.nix` that also have a
@@ -61,16 +62,20 @@
     then null
     else head matches;
 
+  # Fleet hosts pin the hybrid host key once only hybrid keys are trusted, so
+  # a stale Ed25519 entry in ~/.ssh/known_hosts can never be negotiated.
   mkBlock = {
     hostName,
     user ? username,
     port ? null,
+    fleet ? false,
   }:
     {
       HostName = hostName;
       User = user;
     }
-    // lib.optionalAttrs (port != null) {Port = port;};
+    // lib.optionalAttrs (port != null) {Port = port;}
+    // lib.optionalAttrs (fleet && identities.pinHostKeyAlgorithm) {HostKeyAlgorithms = "ssh-mldsa44-ed25519";};
 
   # Every zone record gets a fully qualified alias like `logos.home`. These are
   # always safe because they preserve the zone context explicitly.
@@ -78,6 +83,7 @@
     map (record:
       nameValuePair "${record.name}.${record.zone}" (mkBlock {
         hostName = "${record.name}.${record.zone}";
+        fleet = builtins.elem record.name flakeHosts;
       }))
     zoneRecords
   );
@@ -89,6 +95,7 @@
     map (host:
       nameValuePair host (mkBlock {
         hostName = "${host}.${primaryZoneFor host}";
+        fleet = true;
       }))
     (filter (host: primaryZoneFor host != null) flakeHosts)
   );
@@ -118,15 +125,20 @@
     };
   };
 
+  # Primary keys first: fleet hosts accept only those, and the server decides,
+  # so offering the legacy Ed25519 key costs nothing and keeps external hosts
+  # without hybrid support working. id_rsa stays until it is retired.
   sshIdentityFiles = let
-    current = "~/.ssh/id_ed25519";
-    next = "~/.ssh/id_ed25519.next";
+    keysOf = gen: map (k: "~/${k.path}") gen.userSshPrivate;
   in
-    if !identityRotation.active
-    then [current "~/.ssh/id_rsa"]
-    else if identityRotation.useNext
-    then [next current "~/.ssh/id_rsa"]
-    else [current next "~/.ssh/id_rsa"];
+    (
+      if !identityRotation.active
+      then keysOf identities.current
+      else if identityRotation.useNext
+      then keysOf identities.next ++ keysOf identities.current
+      else keysOf identities.current ++ keysOf identities.next
+    )
+    ++ ["~/.ssh/id_rsa"];
 
   # The Host blocks alone, for machines outside Home Manager such as Termux,
   # which keep their own keys, agent, and `Host *` defaults.

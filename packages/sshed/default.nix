@@ -1,6 +1,7 @@
 {
   pkgs,
   perSystem,
+  flake,
   ...
 }:
 perSystem.self.mkScript {
@@ -16,6 +17,9 @@ perSystem.self.mkScript {
     pkgs.iptables
     pkgs.netcat
   ];
+
+  # Derivation scheme of the fleet root
+  env.derivation_scheme = toString flake.derivationScheme;
 
   # Bash script
   text = builtins.readFile ./sshed.sh;

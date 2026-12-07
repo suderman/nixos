@@ -2,75 +2,46 @@
 
 * Seed rotation
 
-Replace the fleet root, the BIP-85 32-byte hex that every host, user, and
-service identity derives from, without locking any host out. The planned
-rotation moves from index =1= of the current mnemonic to index =0= of a new
-mnemonic recorded on new seed plates.
+Replace the fleet root, the BIP-85 32-byte hex that every host, user, and service identity derives from, without locking any host out. The planned rotation moves from index =1= of the current mnemonic to index =0= of a new mnemonic recorded on new seed plates, and in the same pass from derivation scheme 1 (Ed25519 keys, age identities converted from them) to scheme 2: hybrid ML-DSA-44 + Ed25519 SSH keys, Ed25519 legacy keys for services without hybrid support, and hybrid ML-KEM-768 + X25519 age identities. [[file:../secrets/README.md][secrets/README.md]] specifies both schemes.
 
-This is a routine rotation, not compromise response. During a rotation the next
-root travels through the public repository encrypted to keys that the current
-root can derive. If the current root may be compromised, follow
-[[file:compromise-response.org][compromise response]] instead.
+This is a routine rotation, not compromise response. If the current root may be compromised, follow [[file:compromise-response.org][compromise response]] instead.
+
+** What never happens
+
+- The next root is never encrypted to a classical key. In the public repository it exists only as =secrets/rotation/next/hex.age=, encrypted to the next post-quantum master, and as each host's =hex-next=, encrypted to that host's next post-quantum identity. An adversary who records the repository today and breaks X25519 later learns the old root, which this rotation retires, but not the new one. The =age-stanzas= check fails the build if =next/hex.age= ever has another recipient type.
+- The next master never goes to Git, even encrypted. It lives in the ignored =secrets/id_age.age.next= under a new passphrase, and in the runtime slot =/tmp/id_age_= while you work.
+- No host decrypts the next root before it switches. Until then a host holds one next private item: its next age identity, pushed over SSH with post-quantum key exchange.
 
 ** How it works
 
-=secrets/rotation/state.json= holds the fleet-wide phase. =nixos rotation=
-changes it; nothing else should.
+=secrets/rotation/state.json= holds the fleet-wide phase, the next derivation index and the next scheme. =nixos rotation= changes it; nothing else should.
 
-| Phase   | Hosts hold     | Hosts use | Generated ciphertext targets        |
-|---------+----------------+-----------+-------------------------------------|
-| idle    | current        | current   | current keys                        |
-| prepare | current + next | current   | current keys, plus the next root    |
-| switch  | current + next | next      | next keys                           |
+| Phase   | Hosts hold                           | Hosts use | Generated ciphertext targets         |
+|---------+--------------------------------------+-----------+--------------------------------------|
+| idle    | current                              | current   | current keys                         |
+| prepare | current, plus the pushed next age ID | current   | current keys                         |
+| switch  | current + next                       | next      | next keys, plus the next root        |
 
-- *prepare* encrypts the next root to the current master as
-  =secrets/rotation/next/hex.age=, writes next public keys beside the canonical
-  ones (=*.pub.next=), and rekeys. On activation each host decrypts the next
-  root with its current host key, derives its next host key and the next user,
-  Btrbk, and Beszel identities, checks them against the =.next= public keys,
-  and trusts both generations of host and login keys.
-- *switch* selects the next generation: the next root for machine IDs, password
-  hashes, and derived service credentials; the next host key first; the next
-  SSH, Btrbk, and Beszel identities; ciphertext encrypted to next keys. Hosts
-  still hold and trust current keys, so hosts on either side of a deployment
-  keep talking to each other.
-- *finalize* derives the new master from the next root, re-encrypts every source
-  secret to it, promotes the =.next= public keys, sets =derivationIndex=,
-  removes the next artifacts, and rekeys. On activation each host promotes its
-  prepared host key and deletes the =.next= files.
-- *back* steps one phase back: =switch= to =prepare=, or =prepare= to =idle=
-  (removing the next artifacts).
+- *prepare* asks for the next hex and a passphrase for the next master. It stages =secrets/rotation/next/hex.age=, =secrets/id_age.pub.next=, and the next public files beside the current ones (=*.pub.next=, with scheme 2 names: =ssh_host_key=, =ssh_host_legacy_key= and =age= for hosts; =id_primary=, =id_legacy= and =id_age= for users). On activation each host installs the next public files and trusts both generations of host keys (current Ed25519, next hybrid and next legacy) and of user primary keys.
+- *push* sends each host its next age identity: it decrypts the next root with the next master, derives the identity, and pipes it over =ssh root@HOST= with =KexAlgorithms=mlkem768x25519-sha256=. The host keeps it only if it matches the =.next= public file. Run it again for a host that was offline; it is idempotent.
+- *switch* rekeys every generated secret to the next post-quantum recipients and gives each host =hex-next=. On activation each host decrypts the next root with its pushed identity and derives its next SSH host keys, machine ID, user, Btrbk and Beszel identities, password hashes, and service values from it. sshd offers the next keys first. Hosts still hold and trust current keys, so hosts on either side of a deployment keep talking. The command prints the users' next primary and legacy public keys for outside services.
+- *finalize* re-encrypts every source secret to the next master alone, writes =secrets/hex.age= as the next root, promotes the =.next= public files and removes the scheme 1 ones, sets =derivationIndex= and =derivationScheme=, and rekeys. On activation each host promotes its next age identity, keeps =.next= links so a rollback to the switch generation still decrypts, trusts only hybrid host keys, pins =HostKeyAlgorithms ssh-mldsa44-ed25519= for fleet hosts, and authorizes only hybrid user keys.
+- *retire* runs after every host runs the finalized generation. It deletes each host's scheme 1 host key, RSA host key, =.next= links and derived =id_ed25519= user keys, then =secrets/id_age.age.previous=.
+- *back* steps one phase back: =switch= to =prepare=, or =prepare= to =idle= (removing the next artifacts, the next master file, and on activation the pushed identities).
 
-Each host reports readiness in =/run/identity-rotation/ready=, written by
-=identity-rotation-ready.service= after it verifies the next host key pair. In
-the switch phase the service also requires the booted generation to be the
-current one and the next machine ID to be active. =nixos rotation switch= and
-=nixos rotation finalize= read that file from every host over SSH and refuse
-unless each reports the current phase. Pass =--skip HOST= for a host that is
-deliberately offline.
+Each host reports readiness in =/run/identity-rotation/ready=, written by =identity-rotation-ready.service=. In prepare it requires the pushed next age identity to verify; in switch it also requires the next SSH host keys, the booted generation to be the current one, and the next machine ID to be active. =nixos rotation switch= and =nixos rotation finalize= read that file from every host over SSH and refuse unless each reports the current phase. Pass =--skip HOST= for a host that is deliberately offline.
 
-Each command that changes the phase requires a clean Git tree, computes its
-change in a temporary worktree, and stages it with one =git apply --index=. An
-interrupted command leaves the tree unchanged; run =git worktree prune= and start
-again.
-Commands stage changes but do not commit or push.
+Each command that changes the phase requires a clean Git tree, computes its change in a temporary worktree, and stages it with one =git apply --index=. An interrupted command leaves the tree unchanged; run =git worktree prune= and start again. Commands stage changes but do not commit or push.
 
-While the phase is not =idle=, =nixos generate=, =nixos add=, =agenix import=,
-=agenix update-masterkeys= and =agenix edit= refuse to run. Edits wait because
-the two masters may be a classic and a post-quantum key, and age refuses to
-encrypt to both. =agenix rekey= still works.
+While the phase is not =idle=, =nixos generate=, =nixos add=, =agenix import=, =agenix update-masterkeys= and =agenix edit= refuse to run. Edits wait because the two masters are a classic and a post-quantum key, and age refuses to encrypt to both. =agenix rekey= still works.
 
 ** Before you start
 
-- Record the new mnemonic on the new seed plates. Keep the old plates and the
-  current master passphrase until the finalized generation runs on every host.
-- Derive /Derive Seeds (BIP-85) > 32-bytes hex > Index Number 0/ from the new
-  mnemonic twice, ideally on two devices, and confirm the results match. The
-  software cannot tell which mnemonic produced the hex you enter.
-- Dot was installed on 2026-11-01 with the current fleet root. Include it in every deployment and readiness check; do not use the former =--skip dot= plan. Complete its Tailscale enrolment and verify operator SSH before starting this rotation. Do not provision hosts during a rotation.
-- Every host must be reachable over SSH from the operator machine and deployable from it. Plan the rotation for one sitting. Hosts with automatic upgrades pull GitHub =main= at 04:00, so push a phase only when you mean to deploy it; Dot has automatic upgrades disabled and needs an explicit deployment.
-- Start from an up-to-date, clean =main= in =nix develop=, with
-  =nix flake check --no-build= passing.
+- Record the new mnemonic on the new seed plates. Keep the old plates and the current master passphrase until =retire=.
+- Derive /Derive Seeds (BIP-85) > 32-bytes hex > Index Number 0/ from the new mnemonic. The software cannot tell which mnemonic produced the hex you enter.
+- Add each user's =id_legacy= key to outside services only after switch prints it; nothing outside the fleet changes before then.
+- Every host must be reachable over SSH as root from the operator machine and deployable from it. Plan prepare to switch for one sitting. Hosts with automatic upgrades pull GitHub =main= at 04:00, so push a phase only when you mean to deploy it; Dot has automatic upgrades disabled and needs an explicit deployment. Do not provision hosts during a rotation.
+- Start from an up-to-date, clean =main= in =nix develop=, with =nix flake check --no-build= passing.
 
 ** 1. Prepare
 
@@ -78,71 +49,57 @@ encrypt to both. =agenix rekey= still works.
 nixos rotation prepare 0
 #+end_src
 
-Confirm the derivation path, then scan the QR code or type the hex twice. The
-command refuses the current root. Review the staged diff: =state.json=,
-=secrets/rotation/next/hex.age=, a =.pub.next= beside every host and user public
-key, and regenerated ciphertext including one =hex-next= per host. Commit and
-push.
+Confirm the derivation path, then scan the QR code or type the hex twice. The command refuses the current root. Choose a passphrase for the new master; it is asked twice to encrypt and once more to prove it decrypts. Review the staged diff: =state.json=, =secrets/rotation/next/hex.age=, =secrets/id_age.pub.next=, and a =.pub.next= set for every host and user. No generated ciphertext changes. Commit and push, then deploy every host, including Dot.
 
-Deploy every host, including Dot, then check:
+** 2. Push
 
 #+begin_src sh
+nixos rotation push
 nixos rotation status
 #+end_src
 
-Each host should report =ready=. A host that is not ready failed to derive or
-verify its next keys; read =systemctl status identity-rotation-ready= and the
-activation output on that host before going further.
+Each host should report =ready=. A host that refused its identity has not run the prepare generation yet; deploy it and push again (=nixos rotation push HOST=).
 
-** 2. Switch
+** 3. Switch
 
 #+begin_src sh
 nixos rotation switch
 #+end_src
 
-The command stops unless every host is ready. Review the staged diff: =state.json= and ciphertext regenerated for next keys. Commit and push.
+The command stops unless every host is ready. Review the staged diff: =state.json= and ciphertext regenerated for next keys, with one =hex-next= per host. Commit and push.
 
-Deploy every host with =nixos-rebuild boot= and reboot it. A reboot proves the
-host boots with the next machine ID and identities; =switch= without a reboot
-leaves =identity-rotation-ready= failed with "Reboot into this generation".
-Check that each host still accepts SSH, decrypts its secrets, and runs its
-services, then:
+Deploy every host with =nixos-rebuild boot= and reboot it. A reboot proves the host boots with the next machine ID and identities; =switch= without a reboot leaves =identity-rotation-ready= failed with "Reboot into this generation". Check that each host still accepts SSH, decrypts its secrets, and runs its services, then =nixos rotation status=.
 
-#+begin_src sh
-nixos rotation status
-#+end_src
+Add the printed keys to outside services while the old keys still work: =id_legacy= to GitHub and to hosts with OpenSSH older than 10.6, =id_primary= where the server runs OpenSSH 10.6 or later, and both to phones that keep their own copies.
 
-To undo, run =nixos rotation back=, commit, and deploy everywhere. Hosts return
-to current selection without recreating keys. A second =back= cancels the
-rotation entirely.
+To undo, run =nixos rotation back=, commit, and deploy everywhere. Hosts return to current selection without recreating keys. A second =back= cancels the rotation entirely.
 
-** 3. Finalize
+** 4. Finalize
 
 #+begin_src sh
 nixos rotation finalize
 #+end_src
 
-The command stops unless every host is ready in the switch phase. It asks for a passphrase for the new master identity, then stages:
+The command stops unless every host is ready in the switch phase. It needs the next master: from =/tmp/id_age_=, or from =secrets/id_age.age.next= with its passphrase. It stages:
 
-- every source secret re-encrypted to the new master, and =secrets/hex.age= as
-  the new root
-- the new =secrets/id_age.pub= and the promoted host and user public keys
-- =derivationIndex = 0;= in =flake.nix=
+- every source secret re-encrypted to the new master alone, and =secrets/hex.age= as the new root
+- the new =secrets/id_age.pub=, the promoted scheme 2 public files, and removal of the scheme 1 ones
+- =derivationIndex = 0;= and =derivationScheme = 2;= in =flake.nix=
 - removal of =secrets/rotation/next/= and every =.pub.next=
-- =state.json= back to =idle=, and ciphertext for the new keys
+- =state.json= back to =idle=, noting the scheme to retire, and ciphertext for the new keys
 
-It replaces the ignored =secrets/id_age.age= with the new master, keeps the old
-one as =secrets/id_age.age.previous=, and leaves the new master unlocked.
-Review the diff, commit, push, and deploy every host. Each host promotes its
-prepared host key on activation.
+It moves the ignored =secrets/id_age.age= to =secrets/id_age.age.previous=, makes =secrets/id_age.age.next= the master, and leaves it unlocked. Review the diff, commit, push, and deploy every host. Rebuild or re-enter =nix develop= so the =nixos=, =agenix= and =sshed= wrappers carry the new index and scheme.
 
-After every host runs the finalized generation:
+** 5. Retire
 
-- rebuild or re-enter =nix develop= so the =nixos= and =agenix= wrappers carry
-  =derivationIndex = 0=
-- delete =secrets/id_age.age.previous= and run =agenix lock=
-- retire the old seed plates and the old master passphrase
+After every host runs the finalized generation and its services check out:
+
+#+begin_src sh
+nixos rotation retire
+#+end_src
+
+Commit the state change. Remove the old keys from outside services, then retire the old seed plates and the old master passphrase. Generations from before the switch can no longer decrypt their secrets; collect them with =nix-collect-garbage --delete-older-than= when convenient.
 
 ** Afterwards
 
-A host deliberately skipped during rotation never received the next keys and cannot decrypt the finalized configuration. Restore it like a new host, staging its host key derived from the new root with =sshed send=. Dot is no longer a planned exception.
+A host deliberately skipped during rotation never received its next identity and cannot decrypt the finalized configuration. Restore it like a new host: =sshed send HOST IP= delivers its age identity derived from the new root.

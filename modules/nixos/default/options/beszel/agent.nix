@@ -15,10 +15,12 @@ in {
       description = "Beszel hub public key";
       default = let
         inherit (builtins) pathExists readFile;
-        sshPub = flake + /users/beszel/id_ed25519.pub;
+        identities = flake.lib.identities.at flake;
+        # Beszel accepts only Ed25519: the hub uses the legacy key.
+        keys = map (g: g.userLegacyPublic "beszel") identities.held;
       in
-        if pathExists sshPub
-        then lib.concatMapStringsSep "\n" readFile (flake.lib.identityRotation.keyFiles [sshPub])
+        if pathExists (builtins.head keys)
+        then lib.concatMapStringsSep "\n" readFile keys
         else "";
     };
     enableAgent = mkOption {

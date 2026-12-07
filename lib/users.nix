@@ -1,10 +1,15 @@
 {flake, ...}: let
-  inherit (flake.lib) identityRotation;
-
-  rotationAuthorizedKeys = authorizedKeys:
+  # `openssh.authorizedUsers` names fleet users whose derived primary keys may
+  # log in; lib/identities.nix picks the files for the current scheme and,
+  # during a rotation, the next one. Other keys go in authorizedKeys as usual.
+  rotationAuthorizedKeys = user: let
+    authorizedKeys = user.openssh.authorizedKeys or {};
+  in
     authorizedKeys
     // {
-      keyFiles = identityRotation.keyFiles (authorizedKeys.keyFiles or []);
+      keyFiles =
+        (authorizedKeys.keyFiles or [])
+        ++ flake.lib.identities.authorizedKeyFiles (user.openssh.authorizedUsers or []);
     };
 in
   flake.lib.genAttrs ../users (
@@ -23,7 +28,7 @@ in
           isNormalUser = false;
           linger = false;
           openssh = {
-            authorizedKeys = rotationAuthorizedKeys (user.openssh.authorizedKeys or {});
+            authorizedKeys = rotationAuthorizedKeys user;
             authorizedPrincipals = user.openssh.authorizedPrincipals or [];
           };
 
@@ -38,7 +43,7 @@ in
           useDefaultShell = user.useDefaultShell or true;
           linger = user.linger or true;
           openssh = {
-            authorizedKeys = rotationAuthorizedKeys (user.openssh.authorizedKeys or {});
+            authorizedKeys = rotationAuthorizedKeys user;
             authorizedPrincipals = user.openssh.authorizedPrincipals or [];
           };
         }

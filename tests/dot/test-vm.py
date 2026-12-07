@@ -190,7 +190,24 @@ with (
                 "test \"$(id -u)\" = 0 && printf '\\nDOT_SERIAL_LOGIN_OK\\n'"
             )
             guest.expect(r"\nDOT_SERIAL_LOGIN_OK", searchwindowsize=1024)
-            return guest
+            # The serial login can come before sshd accepts connections.
+            for _ in range(60):
+                probe = subprocess.run(
+                    [*ssh, "-p", "22282", "root@127.0.0.1", "true"],
+                    capture_output=True,
+                    text=True,
+                )
+                if probe.returncode == 0:
+                    return guest
+                time.sleep(2)
+            guest.sendline(
+                "systemctl --no-pager status sshd sshed | tail -40; "
+                "printf '\\nDOT_DIAGNOSTICS_DONE\\n'"
+            )
+            guest.expect(r"\nDOT_DIAGNOSTICS_DONE", searchwindowsize=4096)
+            print(guest.before)
+            print(probe.stderr)
+            raise RuntimeError("sshd on the installed system never accepted the client")
 
         def host(command):
             return run(

@@ -16,8 +16,9 @@ perSystem.self.mkScript {
     pkgs.gum
   ];
 
-  # Derivation index for hex
+  # Derivation index and scheme for hex
   env.derivation_index = toString flake.derivationIndex;
+  env.derivation_scheme = toString flake.derivationScheme;
 
   # Bash script
   text = builtins.readFile ./agenix.sh;

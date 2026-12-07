@@ -94,26 +94,29 @@ in {
 
   # Add all configurations as known hosts
   programs.ssh = let
+    identities = flake.lib.identities.at flake;
     hostNames = ls {
       path = flake + /hosts;
-      dirsWith = ["ssh_host_ed25519_key.pub"];
+      dirsWith = [identities.current.hostPrimaryPublicName];
       asPath = false;
     };
+    hostNamesFor = hostName: [hostName "${hostName}.${domainName}"];
   in {
-    knownHosts = let
-      hostNamesFor = hostName: [hostName "${hostName}.${domainName}"];
-      current = genAttrs hostNames (hostName: {
-        hostNames = hostNamesFor hostName;
-        publicKey = readFile (flake + /hosts/${hostName}/ssh_host_ed25519_key.pub);
-      });
-      next = listToAttrs (map (hostName:
-        nameValuePair "${hostName}-rotation" {
+    knownHosts = listToAttrs (lib.concatMap (hostName:
+      lib.imap0 (i: file:
+        nameValuePair "${hostName}${lib.optionalString (i > 0) "-${toString i}"}" {
           hostNames = hostNamesFor hostName;
-          publicKey = readFile (identityRotation.nextPath (flake + /hosts/${hostName}/ssh_host_ed25519_key.pub));
+          publicKey = readFile file;
         })
-      hostNames);
-    in
-      current // lib.optionalAttrs identityRotation.active next;
+      (identities.knownHostKeyFiles hostName))
+    hostNames);
+
+    # Once only hybrid host keys are trusted, never negotiate another type
+    # with a fleet host, even if ~/.ssh/known_hosts holds a stale entry.
+    extraConfig = lib.mkIf identities.pinHostKeyAlgorithm ''
+      Host ${lib.concatMapStringsSep " " (h: lib.concatStringsSep " " (hostNamesFor h)) hostNames}
+        HostKeyAlgorithms ssh-mldsa44-ed25519
+    '';
   };
 
   # Custom CA private key
