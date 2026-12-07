@@ -12,6 +12,12 @@
     flake.nixosModules.boomboombaby
   ];
 
+  disabledModules = [../../modules/nixos/default/configs/neovim.nix];
+  environment.variables.EDITOR = "nano";
+  stylix.enable = false;
+  fonts.fontconfig.enable = false;
+  virtualisation.docker.enable = false;
+
   system.stateVersion = lib.mkForce "26.05";
   networking.domain = "tail";
   time.timeZone = "America/Toronto";
@@ -65,6 +71,11 @@
   programs.mosh.openFirewall = false;
 
   # Build on the operator while the small cloud host is being commissioned.
+  # Dot does not need a local package index or pinned source trees.
+  programs.nix-index.enable = false;
+  programs.nix-index-database.comma.enable = false;
+  nix.registry = lib.mkForce {};
+  nix.nixPath = lib.mkForce [];
   nix.settings = {
     download-buffer-size = lib.mkForce 16777216;
     http-connections = lib.mkForce 4;

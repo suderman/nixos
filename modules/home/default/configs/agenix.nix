@@ -1,10 +1,17 @@
-{flake, ...}: {
+{
+  config,
+  flake,
+  lib,
+  ...
+}: {
   imports = [
     flake.inputs.agenix.homeManagerModules.default
     flake.inputs.agenix-rekey.homeManagerModules.default
     (flake + /secrets)
   ];
 
-  # Prevent unnecessary repeats
-  systemd.user.services.agenix.Service.RemainAfterExit = true;
+  # Keep the one-shot active only when Agenix generates the unit.
+  systemd.user.services = lib.mkIf (config.age.secrets != {}) {
+    agenix.Service.RemainAfterExit = true;
+  };
 }
