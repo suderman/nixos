@@ -4,19 +4,17 @@
   inputs = {
     # Nix Packages
     # <https://search.nixos.org/packages>
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Remove with the 26.11 upgrade. The rollback needs its ntfy database reader.
-    nixpkgs-ntfy.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Home Manager
     # <https://mipmip.github.io/home-manager-option-search>
-    home-manager.url = "github:nix-community/home-manager/release-26.05"; # github:nix-community/home-manager
+    home-manager.url = "github:nix-community/home-manager/release-26.11"; # github:nix-community/home-manager
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # System-wide colorscheming & typography
     # <https://github.com/nix-community/stylix>
-    stylix.url = "github:nix-community/stylix/release-26.05"; # github:nix-community/stylix
+    stylix.url = "github:nix-community/stylix/release-26.11"; # github:nix-community/stylix
     stylix.inputs.nixpkgs.follows = "nixpkgs";
 
     # Nix Index Database

@@ -20,7 +20,6 @@ in {
       gh-notify
       gh-poi
       gh-markdown-preview
-      gh-actions-cache
     ];
 
     # Also enable the dash TUI

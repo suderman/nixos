@@ -121,9 +121,9 @@
       };
     };
 
-    # Only a typed password unlocks the login keyring, and pam_fprintd placed
-    # first makes ly wait for a finger before it tries the typed password.
-    security.pam.services.ly.fprintAuth = false;
+    # Ly uses the console login PAM stack. Only a typed password unlocks the
+    # login keyring, so don't prompt for a fingerprint first.
+    security.pam.services.login.fprintAuth = false;
 
     # https://home-manager-options.extranix.com/?query=hyprlock&release=release-25.05
     # hyprlock checks fingerprints itself through fprintd, alongside the password.

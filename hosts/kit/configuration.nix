@@ -93,7 +93,7 @@
     host = "0.0.0.0";
     openFirewall = true; # allow network access
     package = pkgs.unstable.ollama-cuda; # gpu power
-    models = "/data/models/ollama"; # model storage on separate disk
+    modelsDir = "/data/models/ollama"; # model storage on separate disk
   };
 
   services.comfyui.enable = true;
@@ -176,7 +176,6 @@
     hplipWithPlugin
     system-config-printer
     sane-backends
-    sane-frontends
     simple-scan
   ];
 }

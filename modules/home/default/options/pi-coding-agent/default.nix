@@ -36,6 +36,8 @@ in {
   # API keys and the Stylix theme each have their own file beside this one.
   imports = flake.lib.ls ./.;
 
+  disabledModules = ["programs/pi-coding-agent.nix"];
+
   options.programs.pi-coding-agent = {
     enable = lib.mkEnableOption "pi-coding-agent";
 

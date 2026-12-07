@@ -75,6 +75,9 @@ in {
         url = "http://127.0.0.1:${toString cfg.port}";
         inherit (cfg) public;
       };
+      # Attic checks Host against allowed-hosts, including any port.
+      dynamicConfigOptions.http.middlewares.${cfg.name}.headers.customRequestHeaders.Host =
+        mkForce hostName;
     };
 
     services.atticd = {

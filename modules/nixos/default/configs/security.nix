@@ -61,7 +61,9 @@ in {
       authorizedKeysFiles = lib.mkForce ["/etc/ssh/authorized_keys.d/%u"];
     };
 
-    pam.services.login.sshAgentAuth = true;
+    # Ly now uses this console stack. Keep SSH-agent auth out of the greeter
+    # and retain Ly's requirement for a password.
+    pam.services.login.allowNullPassword = lib.mkForce false;
 
     # Add CA certificate to system's trusted root store
     pki.certificateFiles = [ca];

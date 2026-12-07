@@ -14,7 +14,7 @@ in {
   imports = [flake.inputs.stylix.nixosModules.stylix];
 
   # Keep the previous choice available during the Commit Mono trial.
-  config.fonts.packages = [pkgs.ioskeley-mono.normal];
+  config.fonts.packages = [pkgs.ioskeley-mono.standard];
 
   # Upstream 1.143 gives its italic faces a separate primary family, which
   # makes Kitty synthesize regular text instead of selecting the italic files.

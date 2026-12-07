@@ -17,9 +17,18 @@ in {
 
   config = mkIf cfg.enable {
     services.grafana = {
+      # Grafana 13 no longer bundles these datasources. PostgreSQL is not in Nixpkgs yet.
       declarativePlugins = with pkgs.grafanaPlugins; [
-        grafana-piechart-panel
         grafana-clock-panel
+        prometheus
+        (grafanaPlugin rec {
+          pname = "grafana-postgresql-datasource";
+          version = "14.0.0";
+          packages.linux-amd64 = {
+            url = "https://grafana.com/api/plugins/${pname}/versions/${version}/download?os=linux&arch=amd64";
+            hash = "sha256-mWBymlPCIctL6tPkh9Z03aqxkSrX1Zpp/YgUXvcgI3U=";
+          };
+        })
       ];
 
       settings = {

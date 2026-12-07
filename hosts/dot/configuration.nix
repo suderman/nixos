@@ -38,11 +38,11 @@
     KbdInteractiveAuthentication = false;
   };
   systemd.enableEmergencyMode = true;
-  services.journald.extraConfig = ''
-    Storage=persistent
-    SystemMaxUse=128M
-    MaxRetentionSec=7day
-  '';
+  services.journald.settings.Journal = {
+    Storage = "persistent";
+    SystemMaxUse = "128M";
+    MaxRetentionSec = "7day";
+  };
 
   services.boomboombaby.enable = true;
   services.btrbk.volumes."${config.persist.path}" = ["ssh://eve/mnt/pool/backups/dot"];
