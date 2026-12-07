@@ -55,7 +55,9 @@ main() {
     agenix_help
     exit 0
     ;;
-  update-masterkeys)
+  # During a rotation the masters may mix classic and post-quantum keys, which
+  # age refuses to encrypt to, losing the edit; edits wait for the rotation.
+  update-masterkeys | edit)
     identity_rotation_guard
     agenix_unlock quiet
     agenix "$@"

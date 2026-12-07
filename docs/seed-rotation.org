@@ -55,9 +55,10 @@ interrupted command leaves the tree unchanged; run =git worktree prune= and star
 again.
 Commands stage changes but do not commit or push.
 
-While the phase is not =idle=, =nixos generate=, =nixos add=, =agenix import=, and
-=agenix update-masterkeys= refuse to run. =agenix edit= and =agenix rekey= still
-work.
+While the phase is not =idle=, =nixos generate=, =nixos add=, =agenix import=,
+=agenix update-masterkeys= and =agenix edit= refuse to run. Edits wait because
+the two masters may be a classic and a post-quantum key, and age refuses to
+encrypt to both. =agenix rekey= still works.
 
 ** Before you start
 

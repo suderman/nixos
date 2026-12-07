@@ -167,6 +167,16 @@ if run_agenix update-masterkeys >"$test_dir/rotation-masterkeys.out" 2>&1; then
   exit 1
 fi
 
+printf '#!%s\necho "agenix $*" >>"%s/agenix.calls"\n' "$(command -v bash)" "$test_dir" >"$mock_bin/agenix"
+chmod +x "$mock_bin/agenix"
+if run_agenix edit secrets/example.age >"$test_dir/rotation-edit.out" 2>&1; then
+  printf 'FAIL: edit ran while identity rotation was active\n' >&2
+  exit 1
+fi
+[[ ! -e $test_dir/agenix.calls ]]
+run_agenix rekey >/dev/null
+grep -qx 'agenix rekey' "$test_dir/agenix.calls"
+
 [[ $(artifact_hashes) == "$before_rotation_guard" ]]
 
 # age refuses an empty identity file, so the previous master slot that
