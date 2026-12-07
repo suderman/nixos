@@ -212,8 +212,9 @@ agenix_import() {
 agenix_unlock() {
 
   # If quiet and the decrypted age identity already exists, stop here
-  if [[ ${1:-} == "quiet" ]]; then
-    [[ -f $identity_file ]] && return 0
+  if [[ ${1:-} == "quiet" && -f $identity_file ]]; then
+    agenix_fill_previous
+    return 0
   fi
 
   # Optionally accept an age identity through standard input
@@ -232,16 +233,17 @@ agenix_unlock() {
   # Do not churn the transition identity when the same key is already unlocked.
   if [[ -f $identity_file && $(<"$identity_file") == "$id" ]]; then
     chmod 600 "$identity_file"
+    agenix_fill_previous
     return 0
   fi
 
   # Shift any existing phrase to backup
   [[ -f $identity_file ]] && mv "$identity_file" "$previous_identity_file"
-  touch "$previous_identity_file"
 
   # Write decrypted age identity to tmp directory
-  echo "$id" >"$identity_file"
-  chmod 600 "$identity_file" "$previous_identity_file"
+  (umask 077 && echo "$id" >"$identity_file")
+  chmod 600 "$identity_file"
+  agenix_fill_previous
 
   # Notify user unless quiet
   if [[ ${1:-} != "quiet" ]]; then
@@ -253,6 +255,15 @@ agenix_unlock() {
       "🔓 Age identity unlocked"
   fi
 
+}
+
+# agenix-rekey passes both master slots to age, which refuses an empty or
+# missing identity file, so an unused previous slot repeats the current one.
+agenix_fill_previous() {
+  if [[ ! -s $previous_identity_file ]]; then
+    (umask 077 && cp "$identity_file" "$previous_identity_file")
+  fi
+  chmod 600 "$previous_identity_file"
 }
 
 # Delete decrypted /tmp/id_age

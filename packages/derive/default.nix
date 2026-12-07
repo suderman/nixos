@@ -17,6 +17,7 @@ perSystem.self.mkScript {
   env = {
     path_to_hex_py = ./hex.py;
     path_to_ssh_py = ./ssh.py;
+    path_to_v2_py = ./v2.py;
   };
 
   # Bash script

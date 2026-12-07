@@ -59,6 +59,78 @@ This requires the interactive passphrase when the master identity is locked.
 `nixos generate` runs this check before rewriting any generated identity, and
 refuses to proceed if the root is not canonical.
 
+## Derivation schemes
+
+Every identity is a pure function of the root, so the root alone recovers the
+fleet. Two schemes exist; `derive` implements both.
+
+**v1** (in use). A child secret is
+`SHA-256(root_hex_text + ":" + salt)`, where the salt is a host or user name
+(`derive hex SALT`). An SSH key is the Ed25519 key with that child as its
+RFC 8032 seed (`derive ssh`), and an age identity is that same key converted by
+`ssh-to-age` (`derive age`). The master identity is `derive age` of the root
+itself. v1 stays byte-for-byte unchanged so identities from an old root can be
+reproduced.
+
+**v2** (implemented for the post-quantum rotation; no generation uses it yet).
+`derive v2 KIND SUBJECT SLOT [LEN] <<<ROOT_HEX`:
+
+- `PRK = HKDF-Extract(salt = "suderman/nixos/identity", IKM = root)` and
+  `child(PART) = HKDF-Expand(PRK, info = "v2|KIND|SUBJECT|PART", L = 32)`,
+  HKDF-SHA256 as in RFC 5869, with the 32 root bytes as IKM and ASCII strings
+  for salt and info.
+- `KIND` is `master`, `host`, `user` or `secret`. `SUBJECT` matches
+  `[a-z0-9][a-z0-9-]*` (`fleet` for the master); for `secret` it may also
+  contain `:._`. `SLOT` matches `[a-z0-9][a-z0-9-]*`. `|` never appears in a
+  field, so labels cannot collide.
+- `ssh-mldsa44-ed25519`: ML-DSA-44 seed ξ = `child("ssh-mldsa44-ed25519-mldsa44")`
+  (FIPS 204 key generation from ξ) and Ed25519 seed =
+  `child("ssh-mldsa44-ed25519-ed25519")`. Output is an unencrypted
+  `openssh-key-v1` private key (OpenSSH `PROTOCOL.key`) of type
+  `ssh-mldsa44-ed25519` with public key `mldsa44_pk ‖ ed25519_pk` (1344 bytes),
+  private key `ξ ‖ ed25519_seed` (64 bytes), both check integers `0x5EED5EED`
+  and an empty comment, so the file is reproducible byte for byte. This is the
+  key format of OpenSSH 10.6 (`ssh-mldsa-eddsa.c`,
+  draft-miller-sshm-mldsa44-ed25519-composite-sigs).
+- `ssh-ed25519`: Ed25519 seed = `child("ssh-ed25519")`, same container.
+- `age-mlkem768x25519`: the 32-byte HPKE MLKEM768-X25519 private key =
+  `child("age-mlkem768x25519")`, Bech32-encoded with HRP `AGE-SECRET-KEY-PQ-`
+  in upper case, the native post-quantum identity of age 1.3.
+- Any other slot prints `child(SLOT)` as lowercase hex cut to `LEN` (default
+  64), for example `machine-id 32`, `password-salt 16`, or `value 32` for a
+  `secret`.
+
+Public keys always come from the upstream tools (`ssh-keygen -y`,
+`age-keygen -y`; `derive public` calls them), never from this code, and no
+step uses a random number generator. Different kinds, subjects and slots give
+unrelated keys, and no v2 identity equals a v1 one.
+
+Test vectors for the public root
+`000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`
+(`tests/dot/root.hex`):
+
+| Command                           | Result                                               |
+| --------------------------------- | ---------------------------------------------------- |
+| `v2 user jon ssh-mldsa44-ed25519` | `SHA256:wCiPqG0WUDp1AO9OC6D9nZZgb0VvJ6PakQoq8P/54xI` |
+| `v2 user jon ssh-ed25519`         | `SHA256:OTDAhDx/EHpHxN8Hs/wlMVxRrdtsQBdavcx3KnsZtBA` |
+| `v2 host hub ssh-mldsa44-ed25519` | `SHA256:pPX0GcbnkIk3tUuwunUxFIlw+oTDeK/RwqFkWjXOKTw` |
+| `v2 host hub ssh-ed25519`         | `SHA256:EnsRmSI/yjtFl4hRMYjTLg+xuCpaoOzSqIflkPrOc1Q` |
+| `v2 host hub machine-id 32`       | `28359b58bb247ec5c294e0546223d0b0`                   |
+| `v2 user jon password-salt 16`    | `dd2082e0cd3cba60`                                   |
+| `v2 secret mqtt:hub:jon value 32` | `edbd85c352a896e690c88d36e0a27031`                   |
+
+SSH results are `ssh-keygen -l` fingerprints of `derive public`. The age
+vectors (SHA-256 of the `age-keygen -y` recipient line) and the rest live in
+`packages/derive/test.sh`, which the `identity-tools` check runs against the
+deployed `derive`, OpenSSH, age and OpenSSL. That check also confirms that
+OpenSSL's HKDF agrees, that OpenSSH signs with a derived hybrid key and
+verifies the signature, that hybrid host and user authentication works, and
+that age refuses to mix post-quantum and classic recipients.
+
+To add an algorithm, add a slot to `packages/derive/v2.py` with its own
+`PART` names, add vectors, and leave existing slots untouched. Change the
+`v2` label or KDF only by introducing a new scheme.
+
 ## Important files
 
 - `secrets/id_age.age`: passphrase-protected master age identity
@@ -104,6 +176,11 @@ is not a staged or dual-key fleet rollout.
   `secrets/home/<host>-<user>`.
 - Rekeying uses `/tmp/id_age` or `/tmp/id_age_` as the master identity after
   `agenix unlock`.
+  `agenix unlock` fills `/tmp/id_age_` with a copy of `/tmp/id_age` when there is
+  no previous master, because age refuses an empty identity file.
+- agenix-rekey runs age 1.3 (`agePackage` in `lib/default.nix`), the same
+  program hosts decrypt with. Its default, rage, cannot read post-quantum
+  identities.
 
 The two rekey operations serve different layers:
 

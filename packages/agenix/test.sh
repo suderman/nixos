@@ -168,3 +168,16 @@ if run_agenix update-masterkeys >"$test_dir/rotation-masterkeys.out" 2>&1; then
 fi
 
 [[ $(artifact_hashes) == "$before_rotation_guard" ]]
+
+# age refuses an empty identity file, so the previous master slot that
+# agenix-rekey also passes must never be left empty.
+rm -f "$runtime_dir/id_age" "$runtime_dir/id_age_"
+printf 'first identity\n' | run_agenix unlock >/dev/null
+[[ -s $runtime_dir/id_age_ ]]
+cmp -s "$runtime_dir/id_age" "$runtime_dir/id_age_"
+printf 'second identity\n' | run_agenix unlock >/dev/null
+[[ $(<"$runtime_dir/id_age") == "second identity" && $(<"$runtime_dir/id_age_") == "first identity" ]]
+: >"$runtime_dir/id_age_"
+run_agenix unlock quiet
+cmp -s "$runtime_dir/id_age" "$runtime_dir/id_age_"
+[[ $(stat -c %a "$runtime_dir/id_age") == 600 && $(stat -c %a "$runtime_dir/id_age_") == 600 ]]

@@ -236,26 +236,26 @@ sshed_verify_pair() {
   [[ -n $public_key_file && -f $public_key_file ]] ||
     gum_exit "[sshed] $public_key_file missing"
 
-  # Extract type from current public key (should be ssh-ed25519)
-  local current_pub_type
-  current_pub_type="$(cut -d' ' -f1 <"$public_key_file" | xargs)"
+  # Expected public identity: an age recipient, or an SSH key type and key
+  # without its comment. Comment lines are ignored.
+  local expected
+  expected="$({ grep -v '^#' "$public_key_file" || true; } | head -n 1 | cut -d ' ' -f 1,2 | xargs)"
 
-  # Extract key from current public key (without comment)
-  local current_pub_key
-  current_pub_key="$(cut -d' ' -f1,2 <"$public_key_file" | xargs)"
+  # Public identity derived from the private key (age-keygen -y or ssh-keygen -y)
+  local derived
+  derived="$({ derive public <"$private_key_file" 2>/dev/null || true; } | cut -d ' ' -f 1,2 | xargs)"
 
-  # Derive expected public key from current private key (should match above)
-  local derived_pub_key
-  derived_pub_key="$(derive public <"$private_key_file" | xargs)"
-
-  # Ensure public key type
-  if [[ "ssh-ed25519" != "$current_pub_type" ]]; then
-    gum_warn "[sshed] $public_key_file ssh-ed25519 NOT detected"
+  # Only accept identity types this fleet derives
+  case "$expected" in
+  "ssh-ed25519 "* | "ssh-mldsa44-ed25519 "* | age1*) ;;
+  *)
+    gum_warn "[sshed] $public_key_file holds no supported public identity"
     return 1
-  fi
+    ;;
+  esac
 
   # Ensure key pair actually matches
-  if [[ $current_pub_key == "$derived_pub_key" ]]; then
+  if [[ -n $derived && $expected == "$derived" ]]; then
     gum_info "[sshed] $private_key_file valid match"
   else
     gum_warn "[sshed] $private_key_file invalid match"

@@ -118,6 +118,9 @@ if [[ $1 == "push" && $3 == /nix/store/test-env-* ]]; then
 fi
 EOF
 chmod +x "$mock_bin/attic"
+# `nixos cache kit` runs only on kit; the check sandbox has no hostname.
+printf '#!%s\necho kit\n' "$bash_bin" >"$mock_bin/hostname"
+chmod +x "$mock_bin/hostname"
 
 run_nixos cache --dry-run kit >"$test_dir/cache.out" 2>&1
 grep -q '\[dry-run\] kit -> /nix/store/test-kit' "$test_dir/cache.out"

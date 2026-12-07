@@ -19,6 +19,9 @@ in rec {
   agenix-rekey = inputs.agenix-rekey.configure {
     userFlake = flake;
     inherit (flake) nixosConfigurations;
+    # Rekey with the age hosts decrypt with; rage cannot read post-quantum
+    # (AGE-SECRET-KEY-PQ-1) master identities.
+    agePackage = p: p.age;
   };
 
   # Fleet-wide identity rotation phase

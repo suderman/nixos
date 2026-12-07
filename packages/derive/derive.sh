@@ -27,6 +27,9 @@ main() {
   ssh | s)
     derive_ssh "$@" <<<"$input"
     ;;
+  v2)
+    python3 "${path_to_v2_py-}" "$@" <<<"$input"
+    ;;
   help | *)
     derive_help
     ;;
@@ -45,6 +48,7 @@ Usage: derive FORMAT [ARGS] <<<123
   hex [SALT] [LEN]
   public [COMMENT]
   ssh [PASSPHRASE]
+  v2 KIND SUBJECT SLOT [LEN]
   help
 EOF
 }
