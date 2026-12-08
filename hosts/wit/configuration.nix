@@ -8,7 +8,7 @@
     ./disk-configuration.nix
     flake.inputs.hardware.nixosModules.lenovo-thinkpad-t480s
     flake.nixosModules.default
-    flake.nixosModules.desktop.gnome
+    flake.nixosModules.desktop.plasma
   ];
 
   # Boot with good ol' grub
