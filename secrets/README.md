@@ -87,8 +87,9 @@ is the raw interface beneath it.
   key format of OpenSSH 10.6 (`ssh-mldsa-eddsa.c`,
   draft-miller-sshm-mldsa44-ed25519-composite-sigs).
 - `ssh-ed25519`: Ed25519 seed = `child("ssh-ed25519")`, same container.
-- `ssh-ecdsa-p384`: `c = HKDF-Expand(PRK, info = "v2|KIND|SUBJECT|ssh-ecdsa-p384",
-  L = 56)` read as a big-endian integer, and the NIST P-384 private scalar
+- `ssh-ecdsa-p384`:
+  `c = HKDF-Expand(PRK, info = "v2|KIND|SUBJECT|ssh-ecdsa-p384", L = 56)`
+  read as a big-endian integer, and the NIST P-384 private scalar
   `d = (c mod (n − 1)) + 1`, the extra-bits method of FIPS 186-5 A.2.1 (bias
   below 2⁻⁶⁴). Same container, key type `ecdsa-sha2-nistp384`, public fields
   `"nistp384"` and the uncompressed point, private fields those and `mpint d`.

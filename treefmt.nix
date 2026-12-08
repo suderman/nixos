@@ -24,6 +24,7 @@ _: {
 
   programs.shfmt = {
     enable = true;
+    indent_size = 2;
     includes = [".envrc" "*.sh" "**/*.sh"];
   };
 

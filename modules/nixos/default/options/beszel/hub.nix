@@ -56,14 +56,14 @@ in {
           cat ${sshPubKey} >${sshKey}.pub
           if [[ -f ${hexPath} ]]; then
             ${identities.writePrivate pkgs {
-              gen = identities.active;
-              root = hexPath;
-              kind = "user";
-              subject = "beszel";
-              slot = "ssh-legacy";
-              path = sshKey;
-              public = "${sshKey}.pub";
-            }}
+            gen = identities.active;
+            root = hexPath;
+            kind = "user";
+            subject = "beszel";
+            slot = "ssh-legacy";
+            path = sshKey;
+            public = "${sshKey}.pub";
+          }}
           fi
           rm -f ${sshKey}.current ${sshKey}.next ${sshKey}.next.pub
           [[ -f ${sshKey} ]] && chmod 600 ${sshKey}

@@ -23,7 +23,7 @@
 
   # Write SSH keys to each ~/.ssh directory and age identities to
   # ~/.config/age, derived from the root of each generation held.
-userIdentities = let
+  userIdentities = let
     perUser = userName: let
       user = config.users.users.${userName};
       sshDir = "${user.home}/.ssh";
@@ -36,11 +36,13 @@ userIdentities = let
           private = "${ageDir}/id_age${gen.suffix}";
           public = gen.userAgePublic userName;
         };
-        ssh = lib.zipListsWith (k: public: {
-          inherit (k) slot;
-          inherit public;
-          private = "${user.home}/${k.path}";
-        }) gen.userSshPrivate (gen.userSshPublic userName);
+        ssh =
+          lib.zipListsWith (k: public: {
+            inherit (k) slot;
+            inherit public;
+            private = "${user.home}/${k.path}";
+          })
+          gen.userSshPrivate (gen.userSshPublic userName);
         write = f: extra:
           identities.writePrivate pkgs ({
               inherit gen root;
@@ -56,8 +58,9 @@ userIdentities = let
         ''
           cat ${age.public} >${age.private}.pub
           ${concatMapStrings (f: ''
-            cat ${f.public} >${f.private}.pub
-          '') ssh}
+              cat ${f.public} >${f.private}.pub
+            '')
+            ssh}
           ${optionalString (root != null) ''
             if [[ -f ${root} ]]; then
               ${write (age // {slot = "age";}) {}}
@@ -181,17 +184,17 @@ in {
     # Hash user password and save to /run/user
     agenixInstall.text = let
       perUser = userName:
-        # bash
-        ''
-          # Hash user password and store as file in /run/user
-          if [[ -f ${hexPath} ]]; then
-            mkdir -p /run/user
-            salt="$(${identities.active.derive "user" userName "password-salt"} <${hexPath})"
-            mkpasswd -m sha-512 -S "$salt" --stdin <${passwordOf userName} \
-            >/run/user/${userName}
-            chmod 600 /run/user/${userName}
-          fi
-        '';
+      # bash
+      ''
+        # Hash user password and store as file in /run/user
+        if [[ -f ${hexPath} ]]; then
+          mkdir -p /run/user
+          salt="$(${identities.active.derive "user" userName "password-salt"} <${hexPath})"
+          mkpasswd -m sha-512 -S "$salt" --stdin <${passwordOf userName} \
+          >/run/user/${userName}
+          chmod 600 /run/user/${userName}
+        fi
+      '';
 
       text = concatMapStrings perUser everyone;
       path = [perSystem.self.derive pkgs.mkpasswd];

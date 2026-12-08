@@ -211,23 +211,23 @@ in {
       inherit (perSystem.self) mkScript;
       inherit (config.identityRotation) currentHexPath nextHexPath;
       write = key: root:
-        # bash
-        ''
-          cat ${key.public} >${key.private}.pub
-          ${lib.optionalString (root != null) ''
-            if [[ -f ${root} ]]; then
-              ${identities.writePrivate pkgs {
-                inherit root;
-                inherit (key) gen;
-                kind = "user";
-                subject = "btrbk";
-                slot = "ssh";
-                path = key.private;
-                public = "${key.private}.pub";
-              }}
-            fi
-          ''}
-        '';
+      # bash
+      ''
+        cat ${key.public} >${key.private}.pub
+        ${lib.optionalString (root != null) ''
+          if [[ -f ${root} ]]; then
+            ${identities.writePrivate pkgs {
+            inherit root;
+            inherit (key) gen;
+            kind = "user";
+            subject = "btrbk";
+            slot = "ssh";
+            path = key.private;
+            public = "${key.private}.pub";
+          }}
+          fi
+        ''}
+      '';
       next = keyOf identities.next;
 
       # Derive ssh key for btrbk user

@@ -50,7 +50,9 @@ BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 
 def child(root: bytes, kind: str, subject: str, part: str, length: int = 32) -> bytes:
     info = f"v2|{kind}|{subject}|{part}".encode("ascii")
-    return HKDF(algorithm=hashes.SHA256(), length=length, salt=SALT, info=info).derive(root)
+    return HKDF(algorithm=hashes.SHA256(), length=length, salt=SALT, info=info).derive(
+        root
+    )
 
 
 def string(data: bytes) -> bytes:
@@ -67,7 +69,9 @@ def openssh_private_key(keytype: bytes, public: bytes, secret: bytes) -> str:
     return openssh_container(keytype, string(public), string(public) + string(secret))
 
 
-def openssh_container(keytype: bytes, public_fields: bytes, private_fields: bytes) -> str:
+def openssh_container(
+    keytype: bytes, public_fields: bytes, private_fields: bytes
+) -> str:
     """Unencrypted openssh-key-v1 container (OpenSSH PROTOCOL.key), empty comment.
 
     public_fields and private_fields are the key type's encoded fields after its name.
@@ -77,9 +81,7 @@ def openssh_container(keytype: bytes, public_fields: bytes, private_fields: byte
     private += bytes(range(1, 1 + (-len(private) % 8)))
     blob = b"openssh-key-v1\0" + string(b"none") + string(b"none") + string(b"")
     blob += (
-        struct.pack(">I", 1)
-        + string(string(keytype) + public_fields)
-        + string(private)
+        struct.pack(">I", 1) + string(string(keytype) + public_fields) + string(private)
     )
     text = base64.b64encode(blob).decode("ascii")
     lines = [text[i : i + 70] for i in range(0, len(text), 70)]
@@ -130,7 +132,9 @@ def ssh_ecdsa_p384(root: bytes, kind: str, subject: str) -> str:
     point = (
         ec.derive_private_key(d, ec.SECP384R1())
         .public_key()
-        .public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        .public_bytes(
+            serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+        )
     )
     public = string(b"nistp384") + string(point)
     return openssh_container(b"ecdsa-sha2-nistp384", public, public + mpint(d))
