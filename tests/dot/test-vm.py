@@ -264,9 +264,9 @@ with (
             host("cat /run/agenix/hex").strip()
             == Path(fixtures, "root.hex").read_text().strip()
         )
-        # Re-activate after persistence mounts, as on a fresh normal fleet install.
-        host(f"nixos-rebuild switch --no-reexec --store-path {system}")
+        # Boot alone leaves the derived user keys in persistent ~/.ssh.
         host(
+            'test "$(systemctl show --value -p Result user-identities)" = success; '
             f"cmp /mnt/main/storage/home/jon/.ssh/{user_ssh} /home/jon/.ssh/{user_ssh}"
         )
         assert host("cat /run/agenix/dot-vm-probe").strip() == "dot-test-secret"
