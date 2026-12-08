@@ -7,6 +7,17 @@
   inherit (builtins) attrNames baseNameOf mapAttrs;
   inherit (lib) genAttrs mkOption mkMerge types unique;
   users = config.home-manager.users or {};
+
+  # A file inside a directory persisted to the same place is persisted with
+  # it. Linking it separately would put the link in the persisted directory,
+  # pointing at itself.
+  pathOf = entry:
+    if builtins.isString entry
+    then entry
+    else entry.file or entry.directory;
+  outside = directories:
+    builtins.filter (file:
+      !lib.any (dir: lib.hasPrefix "${lib.removeSuffix "/" (pathOf dir)}/" (pathOf file)) directories);
 in {
   # Import impermanence module
   imports = [flake.inputs.impermanence.nixosModule];
@@ -89,12 +100,12 @@ in {
 
       # Persist user data
       users =
-        mapAttrs (_: user: {
+        mapAttrs (_: user: rec {
           directories = unique ([
               ".scratch"
             ]
             ++ user.persist.scratch.directories);
-          files = unique user.persist.scratch.files;
+          files = outside directories (unique user.persist.scratch.files);
         })
         users;
     };
@@ -116,17 +127,17 @@ in {
 
       # Persist user data
       users =
-        mapAttrs (_: user: {
+        mapAttrs (_: user: rec {
           directories = unique ([
               ".storage"
               ".ssh"
             ]
             ++ user.persist.storage.directories);
-          files = unique ([
+          files = outside directories (unique ([
               ".bashrc"
               ".bash_history"
             ]
-            ++ user.persist.storage.files);
+            ++ user.persist.storage.files));
         })
         users;
     };
