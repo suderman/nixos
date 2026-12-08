@@ -54,6 +54,7 @@ main() {
 #   host NAME age             host age identity (ML-KEM-768 + X25519)
 #   host NAME machine-id      /etc/machine-id
 #   user NAME ssh|ssh-legacy|age
+#   user NAME ssh-ecdsa       ECDSA P-384 key, for services that accept only NIST curves or RSA
 #   user NAME password-salt   mkpasswd salt
 #   secret SALT value [LEN]   a service value
 derive_id() {
@@ -70,6 +71,7 @@ derive_id() {
   2:host:ssh-legacy | 2:user:ssh-legacy)
     python3 "${path_to_v2_py-}" "$kind" "$subject" ssh-ed25519 <<<"$input"
     ;;
+  2:user:ssh-ecdsa) python3 "${path_to_v2_py-}" user "$subject" ssh-ecdsa-p384 <<<"$input" ;;
   2:host:machine-id) python3 "${path_to_v2_py-}" host "$subject" machine-id 32 <<<"$input" ;;
   2:user:password-salt) python3 "${path_to_v2_py-}" user "$subject" password-salt 16 <<<"$input" ;;
   2:secret:value) python3 "${path_to_v2_py-}" secret "$subject" value "${length:-64}" <<<"$input" ;;
@@ -86,7 +88,7 @@ derive_id() {
 derive_files() {
   case "${1-}:${2-}" in
   2:host) printf '%s\n' "ssh_host_key.pub ssh" "ssh_host_legacy_key.pub ssh-legacy" "age.pub age" ;;
-  2:user) printf '%s\n' "id_primary.pub ssh" "id_legacy.pub ssh-legacy" "id_age.pub age" ;;
+  2:user) printf '%s\n' "id_primary.pub ssh" "id_legacy.pub ssh-legacy" "id_ecdsa.pub ssh-ecdsa" "id_age.pub age" ;;
   2:master) printf '%s\n' "id_age.pub age" ;;
   # The host age identity under the persistent storage path
   2:host-age) printf '%s\n' "etc/age/identity age" ;;

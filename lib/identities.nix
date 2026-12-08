@@ -38,12 +38,18 @@
           name = "id_legacy";
           slot = "ssh-legacy";
         }
+        # For services that accept only NIST curves or RSA
+        {
+          name = "id_ecdsa";
+          slot = "ssh-ecdsa";
+        }
       ];
     };
   };
 
   generation = root: scheme: suffix: let
     n = names.${toString scheme};
+    userLegacy = lib.findFirst (k: k.slot == "ssh-legacy") (throw "no ssh-legacy user key") n.userSsh;
   in {
     inherit scheme suffix;
     inherit (n) hostSsh userSsh;
@@ -61,8 +67,8 @@
     userSshPublic = user: map (k: root + /users/${user}/${k.name}.pub${suffix}) n.userSsh;
     userPrimaryPublic = user: root + /users/${user}/${(builtins.head n.userSsh).name}.pub${suffix};
     # Ed25519 key for services without hybrid support
-    userLegacyPublic = user: root + /users/${user}/${(lib.last n.userSsh).name}.pub${suffix};
-    userLegacy = lib.last n.userSsh;
+    userLegacyPublic = user: root + /users/${user}/${userLegacy.name}.pub${suffix};
+    inherit userLegacy;
     userPrimary = builtins.head n.userSsh;
     userAgePublic = user: root + /users/${user}/id_age.pub${suffix};
 

@@ -60,6 +60,7 @@ assert_vector SHA256:pPX0GcbnkIk3tUuwunUxFIlw+oTDeK/RwqFkWjXOKTw host hub ssh-ml
 assert_vector SHA256:EnsRmSI/yjtFl4hRMYjTLg+xuCpaoOzSqIflkPrOc1Q host hub ssh-ed25519
 assert_vector SHA256:wCiPqG0WUDp1AO9OC6D9nZZgb0VvJ6PakQoq8P/54xI user jon ssh-mldsa44-ed25519
 assert_vector SHA256:OTDAhDx/EHpHxN8Hs/wlMVxRrdtsQBdavcx3KnsZtBA user jon ssh-ed25519
+assert_vector SHA256:fXHEeaSNfapNP6lbB+WQqKkwNsYSqfSj2reuZiwOdsg user jon ssh-ecdsa-p384
 assert_vector c2851786e3b824c4490091834c663b315798f2143c7a4b26a7915d990c1a487a user jon age-mlkem768x25519
 assert_vector 28359b58bb247ec5c294e0546223d0b0 host hub machine-id 32
 assert_vector dd2082e0cd3cba60 user jon password-salt 16
@@ -78,12 +79,36 @@ assert_equal \
     -kdfopt salt:suderman/nixos/identity -kdfopt 'info:v2|host|hub|machine-id' HKDF |
     tr -d ':' | tr 'A-F' 'a-f')" \
   "v2 child matches OpenSSL's HKDF"
+assert_equal \
+  3ae2d5a0231a9e5f729cc79cacd4396019134f067ed4ad9c049c61dfac90dff1 \
+  "$(v2 user jon ssh-ecdsa-p384 | sha256sum | cut -d ' ' -f 1)" \
+  "v2 ECDSA P-384 private key file is byte-for-byte reproducible"
+
+# The P-384 scalar is d = (c mod (n - 1)) + 1 for c the 56-byte HKDF output
+# (FIPS 186-5 A.2.1): OpenSSL's HKDF and OpenSSL's reading of the key agree.
+p384_c="$(openssl kdf -keylen 56 -kdfopt digest:SHA256 -kdfopt "hexkey:$root" \
+  -kdfopt salt:suderman/nixos/identity -kdfopt 'info:v2|user|jon|ssh-ecdsa-p384' HKDF | tr -d ':')"
+p384_pem="$work/p384.pem"
+v2 user jon ssh-ecdsa-p384 >"$p384_pem"
+ssh-keygen -q -p -m PEM -f "$p384_pem" -P '' -N ''
+python3 - "$p384_c" "$p384_pem" <<'PY'
+import re, subprocess, sys
+n = int("ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf"
+        "581a0db248b0a77aecec196accc52973", 16)
+d = int(sys.argv[1], 16) % (n - 1) + 1
+text = subprocess.run(["openssl", "ec", "-in", sys.argv[2], "-text", "-noout"],
+                      capture_output=True, text=True, check=True).stdout
+block = re.search(r"priv:\n((?:\s+[0-9a-f:]+\n)+)", text).group(1)
+if int("".join(block.split()).replace(":", ""), 16) != d:
+    sys.exit("FAIL: the P-384 scalar does not follow FIPS 186-5 A.2.1")
+PY
+rm -f "$p384_pem"
 
 # Domain separation: every kind, subject and slot gives a different key.
 declare -A seen=()
 for spec in "master fleet" "host hub" "host jon" "user jon" "user hub" "user june"; do
   read -r kind subject <<<"$spec"
-  for slot in ssh-mldsa44-ed25519 ssh-ed25519 age-mlkem768x25519; do
+  for slot in ssh-mldsa44-ed25519 ssh-ed25519 ssh-ecdsa-p384 age-mlkem768x25519; do
     public="$(v2 "$kind" "$subject" "$slot" | "$derive_bin" public | cut -d ' ' -f 1,2)"
     [[ -z ${seen[$public]-} ]] || {
       printf 'FAIL: %s %s %s repeats %s\n' "$kind" "$subject" "$slot" "${seen[$public]}" >&2
@@ -121,6 +146,7 @@ assert_rejected "$root" "a missing slot" host hub
 cd "$work"
 v2 user jon ssh-mldsa44-ed25519 >id_primary
 v2 user jon ssh-ed25519 >id_legacy
+v2 user jon ssh-ecdsa-p384 >id_ecdsa
 v2 host hub ssh-mldsa44-ed25519 >host_key
 v2 host hub ssh-ed25519 >host_legacy_key
 v2 user jon age-mlkem768x25519 >id_age
@@ -134,6 +160,12 @@ ssh-keygen -Y verify -f allowed_signers -I jon -n test -s message.sig <message >
 cp id_primary protected
 ssh-keygen -p -f protected -P '' -N test-passphrase >/dev/null
 cmp -s <(ssh-keygen -y -P test-passphrase -f protected) id_primary.pub
+ssh-keygen -y -f id_ecdsa >id_ecdsa.pub
+grep -q '^ecdsa-sha2-nistp384 ' id_ecdsa.pub
+rm -f message.sig
+ssh-keygen -Y sign -f id_ecdsa -n test message >/dev/null 2>&1
+printf 'jon %s\n' "$(<id_ecdsa.pub)" >allowed_signers
+ssh-keygen -Y verify -f allowed_signers -I jon -n test -s message.sig <message >/dev/null
 
 # age: the PQ identity round-trips, and the recipient refuses classic company.
 age-keygen -y id_age >id_age.pub
@@ -226,12 +258,13 @@ id_matches "v2 host key" "$(v2 host hub ssh-mldsa44-ed25519)" 2 host hub ssh
 id_matches "v2 legacy host key" "$(v2 host hub ssh-ed25519)" 2 host hub ssh-legacy
 id_matches "v2 host age" "$(v2 host hub age-mlkem768x25519)" 2 host hub age
 id_matches "v2 user key" "$(v2 user jon ssh-mldsa44-ed25519)" 2 user jon ssh
+id_matches "v2 user ECDSA key" "$(v2 user jon ssh-ecdsa-p384)" 2 user jon ssh-ecdsa
 id_matches "v2 master" "$(v2 master fleet age-mlkem768x25519)" 2 master fleet age
 id_matches "v2 machine-id" "$(v2 host hub machine-id 32)" 2 host hub machine-id
 id_matches "v2 password salt" "$(v2 user jon password-salt 16)" 2 user jon password-salt
 id_matches "v2 value" "$(v2 secret mqtt:hub:jon value 32)" 2 secret mqtt:hub:jon value 32
 # Scheme 1 (v1, Ed25519) was retired on 2026-12-08 and is refused.
-for bad in "1 host hub ssh" "1 master fleet age" "3 host hub ssh" "2 host hub password-salt" "2 user jon machine-id" "2 device hub ssh"; do
+for bad in "1 host hub ssh" "1 master fleet age" "3 host hub ssh" "2 host hub password-salt" "2 user jon machine-id" "2 host hub ssh-ecdsa" "2 device hub ssh"; do
   # shellcheck disable=SC2086
   if printf '%s' "$root" | "$derive_bin" id $bad >/dev/null 2>&1; then
     printf 'FAIL: derive id accepted %s\n' "$bad" >&2

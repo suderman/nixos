@@ -16,6 +16,8 @@ Key slots produce a private key in its native format:
                          (FIPS 204 seed xi) and ssh-mldsa44-ed25519-ed25519
                          (RFC 8032 seed); sk = xi || seed
     ssh-ed25519          OpenSSH private key; PART ssh-ed25519
+    ssh-ecdsa-p384       OpenSSH private key; PART ssh-ecdsa-p384, 56 bytes c,
+                         private scalar d = (c mod (n - 1)) + 1 (FIPS 186-5 A.2.1)
     age-mlkem768x25519   AGE-SECRET-KEY-PQ-1...; PART age-mlkem768x25519
 
 Any other SLOT prints the child (PART = SLOT) as lowercase hex, cut to LEN
@@ -29,8 +31,8 @@ import re
 import struct
 import sys
 
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ed25519, mldsa
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, mldsa
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 SALT = b"suderman/nixos/identity"
@@ -46,24 +48,37 @@ CHECK = 0x5EED5EED
 BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 
 
-def child(root: bytes, kind: str, subject: str, part: str) -> bytes:
+def child(root: bytes, kind: str, subject: str, part: str, length: int = 32) -> bytes:
     info = f"v2|{kind}|{subject}|{part}".encode("ascii")
-    return HKDF(algorithm=hashes.SHA256(), length=32, salt=SALT, info=info).derive(root)
+    return HKDF(algorithm=hashes.SHA256(), length=length, salt=SALT, info=info).derive(root)
 
 
 def string(data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + data
 
 
+def mpint(value: int) -> bytes:
+    """RFC 4251 mpint of a positive integer."""
+    return string(value.to_bytes(value.bit_length() // 8 + 1, "big"))
+
+
 def openssh_private_key(keytype: bytes, public: bytes, secret: bytes) -> str:
-    """Unencrypted openssh-key-v1 container (OpenSSH PROTOCOL.key), empty comment."""
+    """Unencrypted openssh-key-v1 container for a key of one public and one secret string."""
+    return openssh_container(keytype, string(public), string(public) + string(secret))
+
+
+def openssh_container(keytype: bytes, public_fields: bytes, private_fields: bytes) -> str:
+    """Unencrypted openssh-key-v1 container (OpenSSH PROTOCOL.key), empty comment.
+
+    public_fields and private_fields are the key type's encoded fields after its name.
+    """
     private = struct.pack(">II", CHECK, CHECK)
-    private += string(keytype) + string(public) + string(secret) + string(b"")
+    private += string(keytype) + private_fields + string(b"")
     private += bytes(range(1, 1 + (-len(private) % 8)))
     blob = b"openssh-key-v1\0" + string(b"none") + string(b"none") + string(b"")
     blob += (
         struct.pack(">I", 1)
-        + string(string(keytype) + string(public))
+        + string(string(keytype) + public_fields)
         + string(private)
     )
     text = base64.b64encode(blob).decode("ascii")
@@ -98,6 +113,27 @@ def ssh_ed25519(root: bytes, kind: str, subject: str) -> str:
     seed = child(root, kind, subject, "ssh-ed25519")
     public = ed25519_public(seed)
     return openssh_private_key(b"ssh-ed25519", public, seed + public)
+
+
+# Order of the NIST P-384 base point (FIPS 186-5, SEC 2)
+P384_ORDER = int(
+    "ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf"
+    "581a0db248b0a77aecec196accc52973",
+    16,
+)
+
+
+def ssh_ecdsa_p384(root: bytes, kind: str, subject: str) -> str:
+    # 384 + 64 bits reduced into [1, n - 1], so the bias is below 2^-64.
+    c = int.from_bytes(child(root, kind, subject, "ssh-ecdsa-p384", 56), "big")
+    d = c % (P384_ORDER - 1) + 1
+    point = (
+        ec.derive_private_key(d, ec.SECP384R1())
+        .public_key()
+        .public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    )
+    public = string(b"nistp384") + string(point)
+    return openssh_container(b"ecdsa-sha2-nistp384", public, public + mpint(d))
 
 
 def bech32(hrp: str, data: bytes) -> str:
@@ -136,6 +172,7 @@ def age_mlkem768x25519(root: bytes, kind: str, subject: str) -> str:
 KEYS = {
     "ssh-mldsa44-ed25519": ssh_mldsa44_ed25519,
     "ssh-ed25519": ssh_ed25519,
+    "ssh-ecdsa-p384": ssh_ecdsa_p384,
     "age-mlkem768x25519": age_mlkem768x25519,
 }
 

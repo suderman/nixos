@@ -220,7 +220,7 @@ sshed_verify_pair() {
 
   # Only accept identity types this fleet derives
   case "$expected" in
-  "ssh-ed25519 "* | "ssh-mldsa44-ed25519 "* | age1*) ;;
+  "ssh-ed25519 "* | "ssh-mldsa44-ed25519 "* | "ecdsa-sha2-nistp384 "* | age1*) ;;
   *)
     gum_warn "[sshed] $public_key_file holds no supported public identity"
     return 1

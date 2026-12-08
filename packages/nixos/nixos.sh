@@ -358,11 +358,12 @@ nixos_rotation_switch() {
 
 # Keys that outside services (GitHub, macOS hosts, phones) need before finalize
 nixos_rotation_external_keys() {
-  local user file
+  local user file slot
   for user in $(dirs users | sort); do
-    for file in users/"$user"/id_primary.pub.next users/"$user"/id_legacy.pub.next; do
-      [[ -f $file ]] && gum_show "$file: $(cut -d ' ' -f 1 "$file")"
-    done
+    while read -r file slot; do
+      [[ $slot == ssh* && -f users/$user/$file.next ]] &&
+        gum_show "users/$user/$file.next: $(cut -d ' ' -f 1 "users/$user/$file.next")"
+    done < <(derive files "$derivation_scheme" user)
   done
   return 0
 }

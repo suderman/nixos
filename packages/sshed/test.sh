@@ -24,8 +24,8 @@ if "$SSHED_BIN" verify-pair "$work_dir/current" "$work_dir/next.pub"; then
   exit 1
 fi
 
-# Derivation v2 identities: hybrid SSH, legacy SSH and post-quantum age.
-for slot in ssh-mldsa44-ed25519 ssh-ed25519 age-mlkem768x25519; do
+# Derivation v2 identities: hybrid SSH, legacy SSH, ECDSA P-384 and post-quantum age.
+for slot in ssh-mldsa44-ed25519 ssh-ed25519 ssh-ecdsa-p384 age-mlkem768x25519; do
   for root in current next; do
     root_hex="${root}_root"
     derive v2 host alpha "$slot" <<<"${!root_hex}" >"$work_dir/$root-$slot"
@@ -51,7 +51,7 @@ if "$SSHED_BIN" verify-pair "$work_dir/empty" "$work_dir/current.pub"; then
   echo "sshed accepted an empty private key" >&2
   exit 1
 fi
-ssh-keygen -q -t ecdsa -N "" -f "$work_dir/ecdsa"
+ssh-keygen -q -t ecdsa -b 256 -N "" -f "$work_dir/ecdsa"
 if "$SSHED_BIN" verify-pair "$work_dir/ecdsa" "$work_dir/ecdsa.pub"; then
   echo "sshed accepted an unsupported key type" >&2
   exit 1

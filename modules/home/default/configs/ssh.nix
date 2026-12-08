@@ -129,8 +129,9 @@
   };
 
   # Primary keys first: fleet hosts accept only those, and the server decides,
-  # so offering the legacy Ed25519 key costs nothing and keeps external hosts
-  # without hybrid support working. id_rsa stays until it is retired.
+  # so offering the legacy Ed25519 and ECDSA P-384 keys costs nothing and keeps
+  # external hosts without hybrid support, or that accept only NIST curves or
+  # RSA, working. id_rsa stays until it is retired.
   sshIdentityFiles = let
     keysOf = gen: map (k: "~/${k.path}") gen.userSshPrivate;
   in
