@@ -31,7 +31,7 @@ perSystem.self.mkScript {
 
       # Scan QR code from webcam until one is read; press q in the camera
       # window, or close it, to give up
-      qr="$(zbarcam --oneshot --raw --set "*.enable=0" --set "qrcode.enable=1" && echo "")"
+      qr="$(zbarcam --oneshot --raw --set "*.enable=0" --set "qrcode.enable=1" || true)"
 
       # Reset webcam settings to what they were before
       [[ -z "$focus" ]] || v4l2-ctl --set-ctrl=focus_absolute=$focus
