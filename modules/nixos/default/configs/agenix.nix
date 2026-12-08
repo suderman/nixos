@@ -64,6 +64,13 @@ in {
       ''
         rm -f /run/identity-rotation/ready
         # Prepare: the next age identity was pushed (nixos rotation push).
+        # Until then the host is waiting, not failed: push restarts this unit.
+        ${lib.optionalString (!rotation.useNext) ''
+          if [[ ! -e ${nextAge.private} ]]; then
+            echo "Waiting for nixos rotation push"
+            exit 0
+          fi
+        ''}
         sshed verify-pair ${nextAge.private} ${nextAge.public}
         ${lib.optionalString rotation.useNext ''
           # Switch: the next host keys and machine ID derive from the next root.
