@@ -14,15 +14,29 @@ from pathlib import Path
 import pexpect
 
 paths = json.loads(sys.argv[1])
-fixtures, system, second, disko, mount, installer, tools = (
+fixtures, system, second, disko, mount, installer, tools, age = (
     paths[name]
-    for name in ("fixtures", "system", "second", "disko", "mount", "installer", "tools")
+    for name in (
+        "fixtures",
+        "system",
+        "second",
+        "disko",
+        "mount",
+        "installer",
+        "tools",
+        "age",
+    )
 )
 os.environ["PATH"] = f"{tools}/bin:" + os.environ["PATH"]
 
 
 def run(*args, **kwargs):
-    return subprocess.run(args, check=True, text=True, **kwargs)
+    try:
+        return subprocess.run(args, check=True, text=True, **kwargs)
+    except subprocess.CalledProcessError as error:
+        # Captured output is otherwise lost when a command fails.
+        print(error.stdout or "", error.stderr or "", file=sys.stderr)
+        raise
 
 
 for port in (22281, 22282, 22283):
@@ -42,7 +56,7 @@ with (
     known.write_text(
         "".join(
             f"[127.0.0.1]:{port} {Path(fixtures, name + '.pub').read_text()}"
-            for port, name in ((22281, "installer"), (22282, "host"))
+            for port, name in ((22281, "installer"), (22282, "host-ssh"))
         )
     )
     ssh = [
@@ -62,7 +76,10 @@ with (
     ]
     stage = work / "stage"
     storage = stage / "mnt/main/storage"
-    target = storage / "etc/ssh/ssh_host_ed25519_key"
+    # The host age identity, at the path the derivation scheme names.
+    host_target = Path(fixtures, "host-target").read_text().strip()
+    target = storage / host_target
+    user_ssh = Path(fixtures, "user-ssh-name").read_text().strip()
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(f"{fixtures}/host", target)
     target.chmod(0o600)
@@ -144,7 +161,7 @@ with (
             "22281",
             "root@127.0.0.1",
             "test -s /mnt/boot/grub/grub.cfg && "
-            "test -s /mnt/mnt/main/storage/etc/ssh/ssh_host_ed25519_key && "
+            f"test -s /mnt/mnt/main/storage/{host_target} && "
             "lsblk -f; sync; umount -R /mnt; swapoff -a",
         )
         tunnel.terminate()
@@ -193,7 +210,15 @@ with (
             # The serial login can come before sshd accepts connections.
             for _ in range(60):
                 probe = subprocess.run(
-                    [*ssh, "-p", "22282", "root@127.0.0.1", "true"],
+                    [
+                        *ssh,
+                        "-o",
+                        "ConnectTimeout=5",
+                        "-p",
+                        "22282",
+                        "root@127.0.0.1",
+                        "true",
+                    ],
                     capture_output=True,
                     text=True,
                 )
@@ -201,7 +226,9 @@ with (
                     return guest
                 time.sleep(2)
             guest.sendline(
-                "systemctl --no-pager status sshd sshed | tail -40; "
+                "ss -ltnp; systemctl --no-pager --failed; "
+                "journalctl -b --no-pager -u sshd -u sshd-keygen -u sshed | tail -40; "
+                "nft list ruleset | grep -n 'dport 22' ; "
                 "printf '\\nDOT_DIAGNOSTICS_DONE\\n'"
             )
             guest.expect(r"\nDOT_DIAGNOSTICS_DONE", searchwindowsize=4096)
@@ -222,13 +249,14 @@ with (
             "test \"$(stat -Lc '%U %G %a' /run/agenix/hex)\" = 'root root 400'"
         )
         print(host("free -m; df -h /boot /mnt/main; systemctl --failed --no-pager"))
-        # Starting the real user secret unit verifies the derived age identity.
+        # The derived user age identity decrypts a secret for that user. Dot's
+        # Home Manager has no agenix secrets of its own to start.
         user_secret = run(
             *ssh,
             "-p",
             "22282",
             "jon@127.0.0.1",
-            "systemctl --user start agenix && cat /run/user/1000/agenix/gh-token",
+            f"{age}/bin/age -d -i ~/.config/age/id_age {fixtures}/home.age",
             capture_output=True,
         ).stdout
         assert user_secret.strip() == "dot-test-secret"
@@ -238,7 +266,9 @@ with (
         )
         # Re-activate after persistence mounts, as on a fresh normal fleet install.
         host(f"nixos-rebuild switch --no-reexec --store-path {system}")
-        host("cmp /mnt/main/storage/home/jon/.ssh/id_ed25519 /home/jon/.ssh/id_ed25519")
+        host(
+            f"cmp /mnt/main/storage/home/jon/.ssh/{user_ssh} /home/jon/.ssh/{user_ssh}"
+        )
         assert host("cat /run/agenix/dot-vm-probe").strip() == "dot-test-secret"
         machine = host("cat /etc/machine-id").strip()
         assert machine == Path(fixtures, "machine-id").read_text().strip()
@@ -253,7 +283,7 @@ with (
         assert snapshot.startswith("/mnt/main/snapshots/main.")
         # Exercise the normal fleet's restricted btrbk account.
         backup_key = work / "btrbk"
-        shutil.copyfile(f"{fixtures}/users/btrbk/id_ed25519", backup_key)
+        shutil.copyfile(f"{fixtures}/users/btrbk/{user_ssh}", backup_key)
         backup_key.chmod(0o600)
         backup = ssh.copy()
         backup[backup.index(str(key))] = str(backup_key)
@@ -285,8 +315,8 @@ with (
             check=True,
         )
         host(
-            "set -e; cmp /mnt/main/storage/etc/ssh/ssh_host_ed25519_key "
-            "/mnt/main/scratch/restore/*/etc/ssh/ssh_host_ed25519_key; "
+            f"set -e; cmp /mnt/main/storage/{host_target} "
+            f"/mnt/main/scratch/restore/*/{host_target}; "
             "test -e /mnt/main/scratch/restore/*/home/jon/.ssh/dot-home; "
             "btrfs subvolume delete /mnt/main/scratch/restore/*; rmdir /mnt/main/scratch/restore"
         )

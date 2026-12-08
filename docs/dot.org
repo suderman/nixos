@@ -834,7 +834,10 @@ production credentials may not.
 
 #+begin_src sh
 nix develop --command bash tests/dot/test-vm.sh
+DOT_TEST_SCHEME=2 nix develop --command bash tests/dot/test-vm.sh
 #+end_src
+
+=DOT_TEST_SCHEME= selects the derivation scheme the fixture derives its identities with (default 1; see [[file:../secrets/README.md][secrets/README.md]]). The fixture opens SSH on the VM's =eth0=, because Dot itself accepts SSH only over Tailscale.
 
 Fixture results are not provider results. A fixture installer declaring
 =VARIANT_ID=installer= does not test the standard release ISO or Linode itself.

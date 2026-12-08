@@ -3,6 +3,8 @@
   flake,
   pkgs,
   lib,
+  # The derivation scheme under test (flake.nix derivationScheme).
+  scheme ? 1,
 }: let
   derive = flake.packages.x86_64-linux.derive;
   fixtures = pkgs.runCommand "dot-public-test-fixtures" {nativeBuildInputs = [pkgs.openssh pkgs.age pkgs.git derive];} ''
@@ -12,16 +14,24 @@
     cp ${./root.hex} "$out/root.hex"
     cp ${../../secrets/default.nix} "$out/secrets/default.nix"
     cp ${../../zones/ca.crt} "$out/zones/ca.crt"
-    derive hex dot <"$out/root.hex" | derive ssh >"$out/host"
+    # Every public file the scheme names, and the private files beside them.
+    # host is the one private item a host needs before agenix: its age identity.
+    derive files ${toString scheme} host | while read -r name slot; do
+      derive id ${toString scheme} host dot "$slot" <"$out/root.hex" | derive public >"$out/hosts/dot/$name"
+    done
+    derive files ${toString scheme} host | head -n1 | cut -d' ' -f1 >"$out/host-ssh-name"
+    cp "$out/hosts/dot/$(cat "$out/host-ssh-name")" "$out/host-ssh.pub"
+    derive files ${toString scheme} host-age | cut -d' ' -f1 >"$out/host-target"
+    derive id ${toString scheme} host dot age <"$out/root.hex" >"$out/host"
     derive public <"$out/host" >"$out/host.pub"
-    cp "$out/host.pub" "$out/hosts/dot/ssh_host_ed25519_key.pub"
-    derive hex dot 32 <"$out/root.hex" >"$out/machine-id"
+    derive id ${toString scheme} host dot machine-id <"$out/root.hex" >"$out/machine-id"
+    derive files ${toString scheme} user | head -n1 | cut -d' ' -f1 | sed 's/\.pub$//' >"$out/user-ssh-name"
     for user in ${lib.concatStringsSep " " (builtins.attrNames flake.users)}; do
       mkdir -p "$out/users/$user"
-      derive hex "$user" <"$out/root.hex" | derive ssh >"$out/users/$user/id_ed25519"
-      derive public <"$out/users/$user/id_ed25519" >"$out/users/$user/id_ed25519.pub"
-      derive hex "$user" <"$out/root.hex" | derive age >"$out/users/$user/id_age"
-      derive public <"$out/users/$user/id_age" >"$out/users/$user/id_age.pub"
+      derive files ${toString scheme} user | while read -r name slot; do
+        derive id ${toString scheme} user "$user" "$slot" <"$out/root.hex" >"$out/users/$user/''${name%.pub}"
+        derive public <"$out/users/$user/''${name%.pub}" >"$out/users/$user/$name"
+      done
     done
     for name in client installer; do
       ssh-keygen -q -t ed25519 -N "" -C "dot-vm-test-only" -f "$out/$name"
@@ -35,6 +45,7 @@
   testFlake =
     flake
     // {
+      derivationScheme = scheme;
       outPath = fixtures;
       users = lib.mapAttrs (name: user:
         if builtins.elem name ["root" "jon"]
@@ -47,6 +58,8 @@
     specialArgs.flake = testFlake;
     modules = [
       {
+        # Dot accepts SSH only over Tailscale; the test reaches it on the QEMU NIC.
+        networking.firewall.interfaces.eth0.allowedTCPPorts = [22];
         age.secrets =
           lib.mapAttrs (name: _: {
             rekeyFile = lib.mkForce null;
@@ -119,6 +132,8 @@
   };
 in {
   inherit fixtures;
+  # The age agenix decrypts with on the host, so it is in the guest's closure.
+  age = lib.findFirst (p: "${p}/bin/age" == installed.config.age.ageBin) (throw "age.ageBin is not pkgs.age") [pkgs.age];
   system = installed.config.system.build.toplevel;
   second = (installed.extendModules {modules = [{environment.etc."dot-vm-generation".text = "second";}];}).config.system.build.toplevel;
   disko = installed.config.system.build.diskoScript;
