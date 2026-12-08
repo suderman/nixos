@@ -248,10 +248,16 @@ in {
     defaultMaximumIdentityLifetime = 28800; # 8h
   };
 
-  config.sshAuthSock.initialization = lib.mkIf gcr {
-    bash = ''export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"'';
-    fish = ''set -x SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/gcr/ssh"'';
-    nushell = ''$env.SSH_AUTH_SOCK = $"($env.XDG_RUNTIME_DIR)/gcr/ssh"'';
+  # Home Manager's agent modules enable this for their own agents; gcr-ssh-agent
+  # comes from NixOS, so enable it here or shells never export the socket.
+  config.sshAuthSock = lib.mkIf gcr {
+    enable = true;
+    systemd.socketProviderUnit = "gcr-ssh-agent.socket";
+    initialization = {
+      bash = ''export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"'';
+      fish = ''set -x SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/gcr/ssh"'';
+      nushell = ''$env.SSH_AUTH_SOCK = $"($env.XDG_RUNTIME_DIR)/gcr/ssh"'';
+    };
   };
 
   # Termux reads these through ~/profile, which Syncthing carries to the phone.
