@@ -7,7 +7,7 @@
 in {
   programs.rofi = {
     mode.slot1 = "combi";
-    extraConfig.combi-modes = ["hyprland:rofi-hyprland" "drun" "run" "ssh"];
+    settings.combi-modes = ["hyprland:rofi-hyprland" "drun" "run" "ssh"];
     rasiConfig = [
       ''
         combi { display-name: ""; }

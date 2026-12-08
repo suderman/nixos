@@ -5,7 +5,7 @@
   flake,
   ...
 }: let
-  # NixOS 26.05 follows NVIDIA's official branch names.
+  # NixOS follows NVIDIA's official branch names (since 26.05).
   # `production` is the long-lived stable branch; `beta` is now strictly beta.
   nvidiaBranch = "production";
 in {
@@ -41,7 +41,7 @@ in {
     # https://wiki.nixos.org/wiki/NVIDIA
     open = false;
 
-    # Use the official stable production branch on NixOS 26.05.
+    # Use the official stable production branch.
     branch = nvidiaBranch;
   };
 

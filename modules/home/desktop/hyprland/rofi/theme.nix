@@ -15,7 +15,7 @@ in {
   stylix.targets.rofi.enable = lib.mkIf config.programs.desktop-theme.enable false;
 
   programs.rofi = {
-    font = lib.mkDefault "${config.stylix.fonts.monospace.name} ${toString config.stylix.fonts.sizes.popups}";
+    settings.font = lib.mkDefault "${config.stylix.fonts.monospace.name} ${toString config.stylix.fonts.sizes.popups}";
     theme = {
       "*" = {
         bg0 = l "#${colors.base00}F2";

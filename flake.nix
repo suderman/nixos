@@ -141,7 +141,6 @@
       nixpkgs.config = {
         allowUnfree = true;
         nvidia.acceptLicense = true;
-        permittedInsecurePackages = ["pnpm-9.15.9"]; # prettier depends on insecure pnpm_9
       };
     };
   in {

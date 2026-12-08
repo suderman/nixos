@@ -27,6 +27,9 @@ in {
   config = lib.mkIf cfg.enable {
     programs.claude-code.package = lib.mkDefault perSystem.llm-agents.claude-code;
 
+    # Keep the pre-26.11 location, which the persistence below expects.
+    programs.claude-code.configDir = "${config.home.homeDirectory}/.claude";
+
     # Keep settings and login state writable and owned by Claude and june harness apply.
     persist.storage = {
       directories = [

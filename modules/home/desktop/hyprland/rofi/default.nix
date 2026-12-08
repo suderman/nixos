@@ -34,10 +34,10 @@ in {
     programs.rofi = {
       enable = true;
       package = pkgs.unstable.rofi;
-      cycle = false;
-      terminal = lib.getExe pkgs.kitty;
-      modes = lib.mapAttrsToList (_: mode: mode) cfg.mode; # ordered modes
-      extraConfig = {
+      settings = {
+        cycle = false;
+        terminal = lib.getExe pkgs.kitty;
+        modes = lib.mapAttrsToList (_: mode: mode) cfg.mode; # ordered modes
         show-icons = true;
         separator-style = "dash";
         sidebar-mode = true;
