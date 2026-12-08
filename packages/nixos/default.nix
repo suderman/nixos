@@ -10,6 +10,7 @@ perSystem.self.mkScript {
     perSystem.self.agenix
     perSystem.self.derive
     perSystem.self.ipaddr
+    perSystem.self.qr
     pkgs.age
     pkgs.alejandra
     pkgs.attic-client
