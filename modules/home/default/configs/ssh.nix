@@ -62,8 +62,10 @@
     then null
     else head matches;
 
-  # Fleet hosts pin the hybrid host key once only hybrid keys are trusted, so
-  # a stale Ed25519 entry in ~/.ssh/known_hosts can never be negotiated.
+  # Fleet hosts are trusted only through the system known hosts, which the
+  # identity rotation keeps current, never ~/.ssh/known_hosts, whose saved
+  # keys go stale when host keys rotate. They pin the hybrid host key once
+  # only hybrid keys are trusted.
   mkBlock = {
     hostName,
     user ? username,
@@ -75,6 +77,7 @@
       User = user;
     }
     // lib.optionalAttrs (port != null) {Port = port;}
+    // lib.optionalAttrs fleet {UserKnownHostsFile = "none";}
     // lib.optionalAttrs (fleet && identities.pinHostKeyAlgorithm) {HostKeyAlgorithms = "ssh-mldsa44-ed25519";};
 
   # Every zone record gets a fully qualified alias like `logos.home`. These are

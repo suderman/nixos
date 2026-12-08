@@ -7,7 +7,7 @@
   inherit (lib) genAttrs listToAttrs mkAfter nameValuePair;
   inherit (flake.lib) ls;
   inherit (flake.lib) identityRotation;
-  inherit (flake.networking) ca domainName;
+  inherit (flake.networking) ca domainName zones;
 
   # Convert my computers to trust my custom ca
   caBundle = "/etc/ssl/certs/ca-bundle.crt";
@@ -100,7 +100,12 @@ in {
       dirsWith = [identities.current.hostPrimaryPublicName];
       asPath = false;
     };
-    hostNamesFor = hostName: [hostName "${hostName}.${domainName}"];
+    # Every name and address SSH may use for a fleet host: the short name,
+    # the domain name, and each zone's name and address (hub.home, dot.tail).
+    hostNamesFor = hostName:
+      [hostName "${hostName}.${domainName}"]
+      ++ lib.concatMap (zone: ["${hostName}.${zone}" zones.${zone}.${hostName}])
+      (lib.filter (zone: zones.${zone} ? ${hostName}) (lib.attrNames zones));
   in {
     knownHosts = listToAttrs (lib.concatMap (hostName:
       lib.imap0 (i: file:
@@ -111,11 +116,14 @@ in {
       (identities.knownHostKeyFiles hostName))
     hostNames);
 
-    # Once only hybrid host keys are trusted, never negotiate another type
-    # with a fleet host, even if ~/.ssh/known_hosts holds a stale entry.
-    extraConfig = lib.mkIf identities.pinHostKeyAlgorithm ''
+    # Fleet hosts are trusted only through the known hosts above, which the
+    # identity rotation keeps current: a key saved in ~/.ssh/known_hosts
+    # would go stale when a host key rotates, and blocks the new key. Once
+    # only hybrid host keys are trusted, never negotiate another type.
+    extraConfig = ''
       Host ${lib.concatMapStringsSep " " (h: lib.concatStringsSep " " (hostNamesFor h)) hostNames}
-        HostKeyAlgorithms ssh-mldsa44-ed25519
+        UserKnownHostsFile none
+      ${lib.optionalString identities.pinHostKeyAlgorithm "  HostKeyAlgorithms ssh-mldsa44-ed25519"}
     '';
   };
 
