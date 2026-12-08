@@ -182,8 +182,8 @@
       ;
 
     # Derive Seeds (BIP-85) > 32-bytes hex > Index Number:
-    derivationIndex = 1;
+    derivationIndex = 0;
     # Derivation scheme of that root (secrets/README.md)
-    derivationScheme = 1;
+    derivationScheme = 2;
   };
 }
