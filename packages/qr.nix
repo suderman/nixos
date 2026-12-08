@@ -17,9 +17,8 @@ perSystem.self.mkScript {
     # bash
     ''
       # QR_FOCUS: fixed focus, 0 (far) to 250 (closest), or "auto" to keep
-      # the camera's autofocus. QR_TIMEOUT: seconds to wait for a code.
+      # the camera's autofocus.
       want_focus="''${QR_FOCUS:-200}"
-      wait="''${QR_TIMEOUT:-120}"
 
       # Disable webcam autofocus and fix the focus, unless asked not to
       autofocus="" focus=""
@@ -30,8 +29,9 @@ perSystem.self.mkScript {
         [[ -z "$focus" ]] || v4l2-ctl --set-ctrl=focus_absolute="$want_focus"
       fi
 
-      # Scan QR code from webcam
-      qr="$(timeout "''${wait}s" zbarcam --oneshot --raw --set "*.enable=0" --set "qrcode.enable=1" && echo "")"
+      # Scan QR code from webcam until one is read; press q in the camera
+      # window, or close it, to give up
+      qr="$(zbarcam --oneshot --raw --set "*.enable=0" --set "qrcode.enable=1" && echo "")"
 
       # Reset webcam settings to what they were before
       [[ -z "$focus" ]] || v4l2-ctl --set-ctrl=focus_absolute=$focus
