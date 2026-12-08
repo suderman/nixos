@@ -341,39 +341,30 @@ Include generated ciphertext in the reviewed source before the production build.
 Never stage plaintext root/master material in Git or a derivation. Tailscale
 enrolment remains interactive in step 9.
 
-Under derivation scheme 2 the staged item is the host age identity instead: =derive id 2 host dot age= into the path =sshed paths= prints (=etc/age/identity=), checked against =hosts/dot/age.pub=; the SSH host keys then derive from the root during activation. The steps below are the scheme 1 procedure used for Dot's installation.
-
-Derive only the final private host key into private staging. The example uses a
-trusted fleet machine's root-owned current root. If running on another trusted
-operator, use a private offline file or =agenix hex | derive hex dot | derive ssh=
-with output redirected to =HOST_KEY=. Do not print the root or key:
+The staged item is the host age identity, the one private item a host needs before agenix runs; the SSH host keys derive from the root during activation. Derive only that identity into private staging. The example uses a trusted fleet machine's root-owned current root. If running on another trusted operator, use a private offline file or =agenix hex | derive id 2 host dot age= with output redirected to =HOST_AGE=. Do not print the root or identity:
 
 #+begin_src sh
-HOST_KEY="$STAGING/mnt/main/storage/etc/ssh/ssh_host_ed25519_key"
+HOST_AGE="$STAGING/mnt/main/storage/etc/age/identity"
 install -d -m755 "$STAGING/mnt" "$STAGING/mnt/main" \
   "$STAGING/mnt/main/storage" "$STAGING/mnt/main/storage/etc" \
-  "$(dirname "$HOST_KEY")"
-sudo bash -c '"$1" hex dot </run/agenix/hex' bash "$(command -v derive)" \
-  | derive ssh >"$HOST_KEY"
-chmod 600 "$HOST_KEY"
-ssh-keygen -y -f "$HOST_KEY" >"$WORK/final-host.pub"
-test "$(cut -d ' ' -f 1,2 "$WORK/final-host.pub")" = \
-  "$(cut -d ' ' -f 1,2 hosts/dot/ssh_host_ed25519_key.pub)"
-ssh-keygen -lf "$WORK/final-host.pub"
+  "$(dirname "$HOST_AGE")"
+(umask 077 && sudo bash -c '"$1" id 2 host dot age </run/agenix/hex' bash "$(command -v derive)" >"$HOST_AGE")
+chmod 600 "$HOST_AGE"
+sshed verify-pair "$HOST_AGE" hosts/dot/age.pub
 #+end_src
 
-Keep =WORK= mode =0700= and the host private key =0600=, but use =0755= for every staged directory. =--extra-files= preserves directory modes, and impermanence copies persisted parent modes onto live paths. Staging =storage/etc= as =0700= made live =/etc= inaccessible to non-root services on the real first boot. Correct affected parent modes, start D-Bus and restart logind if needed, then activate the installed closure. Do not change private key modes.
+Keep =WORK= mode =0700= and the host age identity =0600=, but use =0755= for every staged directory. =--extra-files= preserves directory modes, and impermanence copies persisted parent modes onto live paths. Staging =storage/etc= as =0700= made live =/etc= inaccessible to non-root services on the real first boot. Correct affected parent modes, start D-Bus and restart logind if needed, then activate the installed closure. Do not change private key modes.
 
 Do not stage a random machine ID or a host-specific password hash. Activation
 derives machine ID and hashes the normal fleet root/Jon passwords. Keep those
 passwords and the seed/index recovery metadata in protected offline storage.
 No plaintext root is copied through =--extra-files=.
 
-| View           | Host private key                                        |
-|----------------+---------------------------------------------------------|
-| operator       | =STAGING/mnt/main/storage/etc/ssh/ssh_host_ed25519_key= |
-| installer      | =/mnt/mnt/main/storage/etc/ssh/ssh_host_ed25519_key=    |
-| installed host | =/mnt/main/storage/etc/ssh/ssh_host_ed25519_key=        |
+| View           | Host age identity                               |
+|----------------+-------------------------------------------------|
+| operator       | =STAGING/mnt/main/storage/etc/age/identity=     |
+| installer      | =/mnt/mnt/main/storage/etc/age/identity=        |
+| installed host | =/mnt/main/storage/etc/age/identity=            |
 
 Shared persistence covers NixOS state, Jon's declared Home Manager data and
 Tailscale state in =storage=. Logs and coredumps are in =scratch=.
@@ -394,7 +385,7 @@ nix eval --json .#nixosConfigurations.dot.config.home-manager.users.jon.age.secr
 
 Expected system secrets include =hex=, =ca= and normal user passwords.
 =hex= must be root-owned mode =0400=, and the system identity path and
-recipient must match dot's committed host key. No missing-key fallback is part
+recipient must match dot's committed =hosts/dot/age.pub=. No missing-key fallback is part
 of this route. Stop on missing ciphertext, failed decryption or key mismatch.
 
 *** 6. Evaluate and build locally
@@ -477,13 +468,13 @@ Operator, through authenticated outer SSH:
   lsblk -f
   test -s /mnt/boot/grub/grub.cfg
   grep -F "console=ttyS0,19200n8" /mnt/boot/grub/grub.cfg
-  ssh-keygen -lf /mnt/mnt/main/storage/etc/ssh/ssh_host_ed25519_key
-  stat -c "%a %U %n" /mnt/mnt/main/storage/etc/ssh/ssh_host_ed25519_key
+  test -s /mnt/mnt/main/storage/etc/age/identity
+  stat -c "%a %U %n" /mnt/mnt/main/storage/etc/age/identity
   readlink -f /mnt/nix/var/nix/profiles/system
   sync'
 #+end_src
 
-Match final key fingerprint with step 5; private key must be root-owned mode 600. Keep the normal fleet passwords in protected recovery storage. Stop here on any GRUB error,
+Step 5 checked the age identity against =hosts/dot/age.pub=; it must be root-owned mode 600. Keep the normal fleet passwords in protected recovery storage. Stop here on any GRUB error,
 wrong mapping or identity mismatch. Do not set =forceInstall= to suppress it.
 
 Installer console: =sync; umount -R /mnt; swapoff -a; poweroff=.
@@ -612,9 +603,9 @@ set -euo pipefail
 [[ "$SNAPSHOT" =~ ^main\.[0-9]{8}T[0-9]{4}$ ]]
 test -d "$RESTORE_DIR" && test -z "$(ls -A "$RESTORE_DIR")"
 sudo btrfs send "$BACKUP_DIR/$SNAPSHOT" | sudo btrfs receive "$RESTORE_DIR"
-sudo cmp "$BACKUP_DIR/$SNAPSHOT/etc/ssh/ssh_host_ed25519_key" \
-  "$RESTORE_DIR/$SNAPSHOT/etc/ssh/ssh_host_ed25519_key"
-sudo ssh-keygen -lf "$RESTORE_DIR/$SNAPSHOT/etc/ssh/ssh_host_ed25519_key"
+sudo cmp "$BACKUP_DIR/$SNAPSHOT/etc/age/identity" \
+  "$RESTORE_DIR/$SNAPSHOT/etc/age/identity"
+sudo ssh-keygen -lf "$RESTORE_DIR/$SNAPSHOT/etc/ssh/ssh_host_legacy_key"
 # Delete only this disposable restored subvolume after recording the result.
 sudo btrfs subvolume delete "$RESTORE_DIR/$SNAPSHOT"
 #+end_src
@@ -749,7 +740,8 @@ format a disk. Keep the old storage for rollback:
 : "${SNAPSHOT:?Set the verified received storage snapshot name}"
 [[ "$SNAPSHOT" =~ ^main\.[0-9]{8}T[0-9]{4}$ ]]
 TOP=/mnt/dot-repair
-ssh-keygen -lf "$TOP/incoming/$SNAPSHOT/etc/ssh/ssh_host_ed25519_key"
+test -s "$TOP/incoming/$SNAPSHOT/etc/age/identity"
+ssh-keygen -lf "$TOP/incoming/$SNAPSHOT/etc/ssh/ssh_host_legacy_key"
 read -r -p 'Type RESTORE-DOT to replace stopped persistent state: ' confirmation
 test "$confirmation" = RESTORE-DOT
 OLD_STORAGE="$TOP/storage.before-restore.$(date +%Y%m%dT%H%M%S)"
@@ -834,10 +826,9 @@ production credentials may not.
 
 #+begin_src sh
 nix develop --command bash tests/dot/test-vm.sh
-DOT_TEST_SCHEME=2 nix develop --command bash tests/dot/test-vm.sh
 #+end_src
 
-=DOT_TEST_SCHEME= selects the derivation scheme the fixture derives its identities with (default 1; see [[file:../secrets/README.md][secrets/README.md]]). The fixture opens SSH on the VM's =eth0=, because Dot itself accepts SSH only over Tailscale.
+=DOT_TEST_SCHEME= selects the derivation scheme the fixture derives its identities with (default 2, the only one =derive= implements; see [[file:../secrets/README.md][secrets/README.md]]). The fixture opens SSH on the VM's =eth0=, because Dot itself accepts SSH only over Tailscale.
 
 Fixture results are not provider results. A fixture installer declaring
 =VARIANT_ID=installer= does not test the standard release ISO or Linode itself.

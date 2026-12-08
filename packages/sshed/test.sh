@@ -9,7 +9,7 @@ next_root=202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f
 
 derive_key_pair() {
   local root="$1" name="$2"
-  derive hex alpha <<<"$root" | derive ssh >"$work_dir/$name"
+  derive v2 host alpha ssh-ed25519 <<<"$root" >"$work_dir/$name"
   derive public <"$work_dir/$name" >"$work_dir/$name.pub"
 }
 
@@ -23,11 +23,6 @@ if "$SSHED_BIN" verify-pair "$work_dir/current" "$work_dir/next.pub"; then
   echo "sshed accepted a mismatched explicit key pair" >&2
   exit 1
 fi
-
-mkdir "$work_dir/directory"
-cp "$work_dir/current" "$work_dir/directory/id_ed25519"
-cp "$work_dir/current.pub" "$work_dir/directory/id_ed25519.pub"
-"$SSHED_BIN" verify "$work_dir/directory"
 
 # Derivation v2 identities: hybrid SSH, legacy SSH and post-quantum age.
 for slot in ssh-mldsa44-ed25519 ssh-ed25519 age-mlkem768x25519; do

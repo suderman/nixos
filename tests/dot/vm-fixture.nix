@@ -4,7 +4,7 @@
   pkgs,
   lib,
   # The derivation scheme under test (flake.nix derivationScheme).
-  scheme ? 1,
+  scheme ? 2,
 }: let
   derive = flake.packages.x86_64-linux.derive;
   fixtures = pkgs.runCommand "dot-public-test-fixtures" {nativeBuildInputs = [pkgs.openssh pkgs.age pkgs.git derive];} ''

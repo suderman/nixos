@@ -25,27 +25,11 @@ assert_equal() {
 
 assert_equal "$root" "$(derive_hex "$root")" "lowercase hex remains unchanged"
 assert_equal "$root" "$(derive_hex "$root_upper")" "uppercase hex is canonicalized"
-assert_equal \
-  "cac50d5a0cd712abca377a4163ba871e1c433b4a8be3113e9e4dcd2cbf9dbec0" \
-  "$(derive_hex "$root" host)" \
-  "lowercase salted v1 vector remains unchanged"
-assert_equal \
-  "$(derive_hex "$root" host)" \
-  "$(derive_hex "$root_upper" host)" \
-  "hex casing does not change salted derivation"
 assert_equal "$root" "$(derive_hex "$base64_root")" "base64 decoding remains unchanged"
-assert_equal \
-  "54be0cce7bfdf169c66f09551325d08b4ddb64040715db501a0c90e6dc4abb4e" \
-  "$(derive_hex "$base64_root" host)" \
-  "salted base64 text derivation remains unchanged"
 assert_equal \
   "6162636465666768696a6b6c6d6e6f707172737475767778797a414243444546" \
   "$(derive_hex "$raw_32")" \
   "32-byte raw input remains unchanged"
-assert_equal \
-  "1d9b77c0ba81c3da59e8883489ff42ab8c3f168e708900b831b1315816e70aac" \
-  "$(derive_hex "$raw_32" host)" \
-  "salted raw text derivation remains unchanged"
 
 # ---------------------------------------------------------------------
 # Derivation scheme v2 (secrets/README.md). The vectors below use the public
@@ -95,8 +79,7 @@ assert_equal \
     tr -d ':' | tr 'A-F' 'a-f')" \
   "v2 child matches OpenSSL's HKDF"
 
-# Domain separation: every kind, subject and slot gives a different key, and
-# v2 never reproduces a v1 identity.
+# Domain separation: every kind, subject and slot gives a different key.
 declare -A seen=()
 for spec in "master fleet" "host hub" "host jon" "user jon" "user hub" "user june"; do
   read -r kind subject <<<"$spec"
@@ -109,16 +92,6 @@ for spec in "master fleet" "host hub" "host jon" "user jon" "user hub" "user jun
     seen[$public]="$kind $subject $slot"
   done
 done
-v1_jon="$(derive_hex "$root" jon | "$derive_bin" ssh | "$derive_bin" public)"
-[[ -z ${seen[$v1_jon]-} ]] || {
-  echo "FAIL: v2 reproduces the v1 jon key" >&2
-  exit 1
-}
-[[ $(v2 host hub machine-id 32) != "$(derive_hex "$root" hub 32)" ]] ||
-  {
-    echo "FAIL: v2 machine-id equals v1" >&2
-    exit 1
-  }
 [[ $(v2 host hub ssh-ed25519 | "$derive_bin" public) != "$(v2 host hub ssh-mldsa44-ed25519 |
   ssh-keygen -y -f /dev/stdin 2>/dev/null)" ]]
 
@@ -241,28 +214,14 @@ CONFIG
 fi
 cd - >/dev/null
 
-# The identity table (derive id): scheme 1 reproduces today's v1 pipelines
-# and scheme 2 maps onto v2. v1 SSH files carry random check integers, so SSH
-# slots compare public keys.
+# The identity table (derive id): scheme 2 maps onto v2.
 id_matches() {
   local description="$1" expected="$2"
   shift 2
   local actual
   actual="$(printf '%s' "$root" | "$derive_bin" id "$@")"
-  if [[ $1 == 1 && $4 =~ ^ssh || $1 == 1 && $2 == host && $4 == age ]]; then
-    actual="$(printf '%s\n' "$actual" | "$derive_bin" public)"
-  fi
   assert_equal "$expected" "$actual" "derive id $*: $description"
 }
-id_matches "v1 host key" "$(derive_hex "$root" hub | "$derive_bin" ssh | "$derive_bin" public)" 1 host hub ssh
-id_matches "v1 host key" "$(derive_hex "$root" hub | "$derive_bin" ssh | "$derive_bin" public)" 1 host hub ssh-legacy
-id_matches "v1 host age is the host key" "$(derive_hex "$root" hub | "$derive_bin" ssh | "$derive_bin" public)" 1 host hub age
-id_matches "v1 user key" "$(derive_hex "$root" jon | "$derive_bin" ssh | "$derive_bin" public)" 1 user jon ssh
-id_matches "v1 user age" "$(derive_hex "$root" jon | "$derive_bin" age)" 1 user jon age
-id_matches "v1 master" "$(printf '%s' "$root" | "$derive_bin" age)" 1 master fleet age
-id_matches "v1 machine-id" "$(derive_hex "$root" hub 32)" 1 host hub machine-id
-id_matches "v1 password salt" "${root:0:16}" 1 user jon password-salt
-id_matches "v1 value" "$(printf '%s' "$root" | "$derive_bin" hex mqtt:hub:jon 32)" 1 secret mqtt:hub:jon value 32
 id_matches "v2 host key" "$(v2 host hub ssh-mldsa44-ed25519)" 2 host hub ssh
 id_matches "v2 legacy host key" "$(v2 host hub ssh-ed25519)" 2 host hub ssh-legacy
 id_matches "v2 host age" "$(v2 host hub age-mlkem768x25519)" 2 host hub age
@@ -271,7 +230,8 @@ id_matches "v2 master" "$(v2 master fleet age-mlkem768x25519)" 2 master fleet ag
 id_matches "v2 machine-id" "$(v2 host hub machine-id 32)" 2 host hub machine-id
 id_matches "v2 password salt" "$(v2 user jon password-salt 16)" 2 user jon password-salt
 id_matches "v2 value" "$(v2 secret mqtt:hub:jon value 32)" 2 secret mqtt:hub:jon value 32
-for bad in "3 host hub ssh" "1 master other age" "1 host hub password-salt" "2 user jon machine-id" "1 device hub ssh"; do
+# Scheme 1 (v1, Ed25519) was retired on 2026-12-08 and is refused.
+for bad in "1 host hub ssh" "1 master fleet age" "3 host hub ssh" "2 host hub password-salt" "2 user jon machine-id" "2 device hub ssh"; do
   # shellcheck disable=SC2086
   if printf '%s' "$root" | "$derive_bin" id $bad >/dev/null 2>&1; then
     printf 'FAIL: derive id accepted %s\n' "$bad" >&2

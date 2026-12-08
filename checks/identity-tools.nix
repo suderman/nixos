@@ -20,7 +20,7 @@
     ${toString scheme} host
     ${pkgs.lib.concatLines f.host}${toString scheme} user
     ${pkgs.lib.concatLines f.user}${toString scheme} host-age
-    ${pkgs.lib.concatLines f.host-age}'') [1 2]);
+    ${pkgs.lib.concatLines f.host-age}'') [2]);
 in
 pkgs.runCommand "identity-tools-check" {
   nativeBuildInputs = [
@@ -56,7 +56,7 @@ pkgs.runCommand "identity-tools-check" {
   bash ${../packages/nixos/test.sh}
   bash ${../packages/sshed/test.sh}
   # derive files and lib/identities.nix name the same files
-  for scheme in 1 2; do
+  for scheme in 2; do
     for kind in host user host-age; do
       echo "$scheme $kind"
       derive files "$scheme" "$kind"

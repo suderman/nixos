@@ -13,24 +13,6 @@
   # File names by scheme. Public files live in hosts/<host>/ and users/<user>/;
   # host private files live under the persistent storage path.
   names = {
-    "1" = {
-      # Ed25519 SSH keys; the host age identity is the SSH host key.
-      hostSsh = [
-        {
-          name = "ssh_host_ed25519_key";
-          slot = "ssh";
-          type = "ed25519";
-        }
-      ];
-      hostAge = "etc/ssh/ssh_host_ed25519_key";
-      hostAgePublic = "ssh_host_ed25519_key.pub";
-      userSsh = [
-        {
-          name = "id_ed25519";
-          slot = "ssh";
-        }
-      ];
-    };
     "2" = {
       # Hybrid primary keys, Ed25519 legacy keys, post-quantum age identities.
       hostSsh = [
@@ -78,7 +60,7 @@
     hostAgePublic = host: root + /hosts/${host}/${n.hostAgePublic}${suffix};
     userSshPublic = user: map (k: root + /users/${user}/${k.name}.pub${suffix}) n.userSsh;
     userPrimaryPublic = user: root + /users/${user}/${(builtins.head n.userSsh).name}.pub${suffix};
-    # Ed25519 key for services without hybrid support (scheme 1: the primary)
+    # Ed25519 key for services without hybrid support
     userLegacyPublic = user: root + /users/${user}/${(lib.last n.userSsh).name}.pub${suffix};
     userLegacy = lib.last n.userSsh;
     userPrimary = builtins.head n.userSsh;

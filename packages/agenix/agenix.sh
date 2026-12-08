@@ -151,7 +151,7 @@ agenix_import() {
   trap 'exit 130' HUP INT TERM
 
   local candidate_identity="$import_work_dir/id_age"
-  derive id "${derivation_scheme:-1}" master fleet age <<<"$hex" >"$candidate_identity"
+  derive id "${derivation_scheme:-2}" master fleet age <<<"$hex" >"$candidate_identity"
 
   local candidate_public
   candidate_public="$(derive public <"$candidate_identity" | xargs)"

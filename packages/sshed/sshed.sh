@@ -29,9 +29,6 @@ main() {
   send | s)
     sshed_send "$@"
     ;;
-  verify | v)
-    sshed_verify "$@"
-    ;;
   verify-pair | vp)
     sshed_verify_pair "$@"
     ;;
@@ -56,18 +53,17 @@ Usage: sshed COMMAND
   receive PRIVATE PUBLIC       Wait on port 12345 for an identity from sshed send
   send [HOST] [IP]             Send HOST's age identity to IP over netcat
   paths STORAGE HOSTDIR        Print the host age identity's private and public paths
-  verify [DIR]
   verify-pair PRIVATE PUBLIC
   help
 
-The host age identity is the one private item a host needs before agenix
-runs: the SSH host key in derivation scheme 1, the post-quantum age identity
-in scheme 2. Everything else is derived from the decrypted root.
+The host age identity, a post-quantum age identity, is the one private item a
+host needs before agenix runs. Everything else is derived from the decrypted
+root.
 EOF
 }
 
 # Derivation scheme of the fleet root (flake.nix derivationScheme)
-scheme="${derivation_scheme:-1}"
+scheme="${derivation_scheme:-2}"
 
 # ---------------------------------------------------------------------
 # PATHS
@@ -77,9 +73,7 @@ sshed_paths() {
   [[ -n $storage && -n $hostdir ]] || gum_exit "Usage: sshed paths STORAGE HOSTDIR"
   local private public
   private="$(derive files "$scheme" host-age | cut -d ' ' -f 1)"
-  public="$(derive files "$scheme" host | grep ' age$' | cut -d ' ' -f 1 || true)"
-  # Scheme 1 has no separate age file: the SSH host key is the age identity.
-  [[ -n $public ]] || public="$(derive files "$scheme" host | head -n 1 | cut -d ' ' -f 1)"
+  public="$(derive files "$scheme" host | grep ' age$' | cut -d ' ' -f 1)"
   printf '%s\n%s\n' "$storage/$private" "$hostdir/$public"
 }
 
@@ -196,28 +190,6 @@ sshed_send() {
   agenix hex |
     derive id "$scheme" host "$host" age |
     nc -N "$ip" 12345
-
-}
-
-# ---------------------------------------------------------------------
-# VERIFY
-# ---------------------------------------------------------------------
-sshed_verify() {
-
-  local dir="${1:-$(pwd)}"
-
-  # Determine which key pair to check
-  if [[ -f "$dir/ssh_host_ed25519_key" ]]; then
-    local private_key_file="$dir/ssh_host_ed25519_key"
-    local public_key_file="$dir/ssh_host_ed25519_key.pub"
-  elif [[ -f "$dir/id_ed25519" ]]; then
-    local private_key_file="$dir/id_ed25519"
-    local public_key_file="$dir/id_ed25519.pub"
-  else
-    gum_exit "[sshed] no valid ed25519 key pair found in $dir"
-  fi
-
-  sshed_verify_pair "$private_key_file" "$public_key_file"
 
 }
 

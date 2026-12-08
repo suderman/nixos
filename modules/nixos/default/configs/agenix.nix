@@ -1,10 +1,9 @@
 # Configure agenix to work with derived identity and ssh keys
 #
-# A host needs one private item before agenix can run: its age identity
-# (scheme 1: the SSH host key; scheme 2: a post-quantum age identity), received
-# with `sshed` at bootstrap or pushed by `nixos rotation push`. Everything else
-# is derived from the decrypted root in activation. lib/identities.nix names
-# the files of each derivation scheme.
+# A host needs one private item before agenix can run: its post-quantum age
+# identity, received with `sshed` at bootstrap or pushed by `nixos rotation
+# push`. Everything else is derived from the decrypted root in activation.
+# lib/identities.nix names the files of each derivation scheme.
 {
   config,
   lib,
@@ -158,14 +157,7 @@ in {
           chmod 644 ${f.private}.pub
         '') (lib.concatMap filesOf held)}
       ''
-      + lib.optionalString (current.scheme == 1)
-      # bash
-      ''
-        # Scheme 1: the received SSH host key (even if an empty file) must exist
-        touch ${(ageFile current).private}
-        chmod 600 ${(ageFile current).private}
-      ''
-      + lib.optionalString (current.scheme != 1)
+      +
       # bash
       ''
         # Derive the SSH host keys from the decrypted root
@@ -204,16 +196,9 @@ in {
       then keysOf next ++ keysOf current
       else keysOf current;
   in {
-    hostKeys =
-      derived
-      ++ lib.optional (current.scheme == 1) {
-        # rsa automatically generated
-        path = "${storage}/etc/ssh/ssh_host_rsa_key";
-        type = "rsa";
-        bits = 4096;
-      };
+    hostKeys = derived;
     # Derived keys only: a generated key would never match the repository.
-    generateHostKeys = active.scheme == 1;
+    generateHostKeys = false;
   };
 
   # Helps bootstrap a new system with its expected age identity

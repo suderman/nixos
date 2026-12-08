@@ -112,7 +112,7 @@ master_identity="$runtime_dir/id_age"
 next_master_identity="$runtime_dir/id_age_"
 next_master_file="secrets/id_age.age.next"
 next_master_public="secrets/id_age.pub.next"
-derivation_scheme="${derivation_scheme:-1}"
+derivation_scheme="${derivation_scheme:-2}"
 
 nixos_rotation() {
   local cmd="${1:-status}"
@@ -481,32 +481,27 @@ nixos_rotation_retire() {
   local old_scheme host storage status=0 file
   old_scheme="$(jq -r '.retire.scheme // empty' "$rotation_state")"
   [[ -n $old_scheme ]] || gum_exit "Nothing to retire"
-  local -a hosts=("$@") old=()
+  local -a hosts=("$@") old=() current=()
   ((${#hosts[@]})) || mapfile -t hosts < <(nixos_rotation_hosts)
 
+  # Private host files of a scheme, relative to the storage path
+  private_host_files() {
+    derive files "$1" host-age | cut -d ' ' -f 1
+    derive files "$1" host | grep -v ' age$' | sed 's|^\([^ ]*\)\.pub .*|etc/ssh/\1|'
+  }
   # Old private host files no current file reuses, and every .next link
-  mapfile -t old < <(
-    derive files "$old_scheme" host-age | cut -d ' ' -f 1
-    derive files "$old_scheme" host | grep -v ' age$' | sed 's|^\([^ ]*\)\.pub .*|etc/ssh/\1|'
-    [[ $old_scheme != 1 ]] || echo etc/ssh/ssh_host_rsa_key
-  )
+  mapfile -t old < <(private_host_files "$old_scheme")
+  mapfile -t current < <(private_host_files "$derivation_scheme")
   for host in "${hosts[@]}"; do
     storage="$(nix eval --raw ".#nixosConfigurations.$host.config.persist.storage.path")"
     local -a paths=()
     for file in "${old[@]}"; do
-      [[ $(derive files "$derivation_scheme" host-age | cut -d ' ' -f 1) == "$file" ]] && continue
+      [[ " ${current[*]} " == *" $file "* ]] && continue
       paths+=("$storage/$file" "$storage/$file.pub")
     done
     # shellcheck disable=SC2016 # expanded on the host
     if ssh -o ConnectTimeout=10 "root@$host" "set -e; rm -f ${paths[*]}" '
-        find '"$storage"'/etc -name "*.next" -type l -delete
-        for home in /root /home/*; do
-          for key in id_ed25519 id_ed25519.next; do
-            if [[ -f $home/.ssh/$key.pub ]] && grep -q "@bip85-hex32-index" "$home/.ssh/$key.pub"; then
-              rm -f "$home/.ssh/$key" "$home/.ssh/$key.pub"
-            fi
-          done
-        done'; then
+        find '"$storage"'/etc -name "*.next" -type l -delete'; then
       gum_info "$host retired its old identities"
     else
       gum_warn "$host could not be reached"
