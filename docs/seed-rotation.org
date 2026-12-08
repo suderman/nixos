@@ -2,7 +2,7 @@
 
 * Seed rotation
 
-Replace the fleet root, the BIP-85 32-byte hex that every host, user, and service identity derives from, without locking any host out. The planned rotation moves from index =1= of the current mnemonic to index =0= of a new mnemonic recorded on new seed plates, and in the same pass from derivation scheme 1 (Ed25519 keys, age identities converted from them) to scheme 2: hybrid ML-DSA-44 + Ed25519 SSH keys, Ed25519 legacy keys for services without hybrid support, and hybrid ML-KEM-768 + X25519 age identities. [[file:../secrets/README.md][secrets/README.md]] specifies both schemes.
+Replace the fleet root, the BIP-85 32-byte hex that every host, user, and service identity derives from, without locking any host out. The rotation of 2026-12-08 moved from index =1= of the old mnemonic to index =0= of a new mnemonic recorded on new seed plates, and in the same pass from derivation scheme 1 (Ed25519 keys, age identities converted from them) to scheme 2: hybrid ML-DSA-44 + Ed25519 SSH keys, Ed25519 legacy keys for services without hybrid support, and hybrid ML-KEM-768 + X25519 age identities. The steps below are written for that rotation; a later one uses the next index and stays on scheme 2. [[file:../secrets/README.md][secrets/README.md]] specifies both schemes.
 
 This is a routine rotation, not compromise response. If the current root may be compromised, follow [[file:compromise-response.org][compromise response]] instead.
 
@@ -49,7 +49,7 @@ While the phase is not =idle=, =nixos generate=, =nixos add=, =agenix import=, =
 nixos rotation prepare 0
 #+end_src
 
-Confirm the derivation path, then scan the QR code or type the hex twice. The command refuses the current root. Choose a passphrase for the new master; it is asked twice to encrypt and once more to prove it decrypts. Review the staged diff: =state.json=, =secrets/rotation/next/hex.age=, =secrets/id_age.pub.next=, and a =.pub.next= set for every host and user. No generated ciphertext changes. Commit and push, then deploy every host, including Dot.
+Confirm the derivation path, then scan the QR code or type the hex twice. =qr= fixes the webcam's focus at 200 so the code stays sharp; set =QR_FOCUS= (0 far to 250 close, or =auto=) if it will not read, and press =q= or close the window to type the hex instead. The command refuses the current root. The first passphrase prompt, a bare =Enter passphrase:=, is the current master's, to unlock it; only then choose a passphrase for the new master, asked twice to encrypt and once more to prove it decrypts. Review the staged diff: =state.json=, =secrets/rotation/next/hex.age=, =secrets/id_age.pub.next=, and a =.pub.next= set for every host and user. No generated ciphertext changes. Commit and push, then deploy every host, including Dot.
 
 ** 2. Push
 
@@ -68,9 +68,9 @@ nixos rotation switch
 
 The command stops unless every host is ready. Review the staged diff: =state.json= and ciphertext regenerated for next keys, with one =hex-next= per host. Commit and push.
 
-Deploy every host with =nixos-rebuild boot= and reboot it. A reboot proves the host boots with the next machine ID and identities; =switch= without a reboot leaves =identity-rotation-ready= failed with "Reboot into this generation". Check that each host still accepts SSH, decrypts its secrets, and runs its services, then =nixos rotation status=.
+Deploy every host with =nixos-rebuild boot= and reboot it. A reboot proves the host boots with the next machine ID and identities; =switch= without a reboot leaves =identity-rotation-ready= failed with "Reboot into this generation". Start with a host you can reach physically, not Dot: an in-guest reboot powers the Linode off, and it stays off until powered on in Cloud Manager. Reboot the operator machine last; its reboot clears =/tmp/id_age= and =/tmp/id_age_=, so finalize then asks for both passphrases. After each reboot check more than units: that the host accepts SSH, decrypts its secrets, and that each user has the next keys in =~/.ssh= (=id_primary.next= and =id_legacy.next= during this phase); then work through [[*Service state the new root breaks][the service state the new root breaks]]. Finish with =nixos rotation status=.
 
-Add the printed keys to outside services while the old keys still work: =id_legacy= to GitHub and to hosts with OpenSSH older than 10.6, =id_primary= where the server runs OpenSSH 10.6 or later, and both to phones that keep their own copies.
+Add the printed keys to outside services while the old keys still work: =id_legacy= to GitHub and to hosts with OpenSSH older than 10.6, =id_primary= where the server runs OpenSSH 10.6 or later, and both to phones that keep their own copies. To see which key a server actually accepts, run =ssh -v -o ControlPath=none HOST true= and read the =Server accepts key= line; without =ControlPath=none= an open shared connection answers and no authentication happens. Keys that are not derived, such as =~/.ssh/id_rsa=, keep working through the rotation and need no change now.
 
 To undo, run =nixos rotation back=, commit, and deploy everywhere. Hosts return to current selection without recreating keys. A second =back= cancels the rotation entirely.
 
@@ -80,7 +80,7 @@ To undo, run =nixos rotation back=, commit, and deploy everywhere. Hosts return 
 nixos rotation finalize
 #+end_src
 
-The command stops unless every host is ready in the switch phase. It needs the next master: from =/tmp/id_age_=, or from =secrets/id_age.age.next= with its passphrase. It stages:
+The command stops unless every host is ready in the switch phase. It needs both masters. A bare =Enter passphrase:= asks for the current master's passphrase when =/tmp/id_age= is gone; =Enter the passphrase of the next master identity= asks for the new one when =/tmp/id_age_= is gone. It stages:
 
 - every source secret re-encrypted to the new master alone, and =secrets/hex.age= as the new root
 - the new =secrets/id_age.pub=, the promoted scheme 2 public files, and removal of the scheme 1 ones
@@ -88,7 +88,9 @@ The command stops unless every host is ready in the switch phase. It needs the n
 - removal of =secrets/rotation/next/= and every =.pub.next=
 - =state.json= back to =idle=, noting the scheme to retire, and ciphertext for the new keys
 
-It moves the ignored =secrets/id_age.age= to =secrets/id_age.age.previous=, makes =secrets/id_age.age.next= the master, and leaves it unlocked. Review the diff, commit, push, and deploy every host. Rebuild or re-enter =nix develop= so the =nixos=, =agenix= and =sshed= wrappers carry the new index and scheme.
+It moves the ignored =secrets/id_age.age= to =secrets/id_age.age.previous=, makes =secrets/id_age.age.next= the master, and leaves it unlocked. Review the diff, commit, push, and deploy every host with an ordinary switch; no reboot is needed, since the machine ID and host keys stay the same. Before committing, check that every committed ciphertext has only post-quantum recipients: =nix build .#checks.x86_64-linux.age-stanzas=. Rebuild or re-enter =nix develop= so the =nixos=, =agenix= and =sshed= wrappers carry the new index and scheme.
+
+Finalize renames the next key files (=id_primary.next= becomes =id_primary=). GNOME Keyring saves a key's passphrase under its file name, so each desktop asks once for each renamed key: enter that user's login password, the same one the derived keys are encrypted with, and tick /Automatically unlock this key whenever I'm logged in/. A wrong password saved there makes the agent retry it forever without asking, leaving =ssh-add= processes spinning; clear it with =secret-tool clear unique ssh-store:$HOME/.ssh/id_primary= and answer the next prompt again. The agent can also crash while keys are renamed; if prompts keep returning after the right password, check =coredumpctl list gcr-ssh-agent= and load the key once with =ssh-add ~/.ssh/id_primary=.
 
 ** 5. Retire
 
@@ -96,9 +98,21 @@ After every host runs the finalized generation and its services check out:
 
 #+begin_src sh
 nixos rotation retire
+nixos rotation retire HOST... # only these hosts, for example leaving out one that is offline
 #+end_src
 
+Retire works over SSH and needs no deployment or reboot. Before running it, check that nothing still uses the old keys: =sshd= offers only =ssh_host_key= and =ssh_host_legacy_key=, Btrbk uses =/etc/btrbk/id_primary=, and no SSH configuration names =id_ed25519=.
+
 Commit the state change. Remove the old keys from outside services, then retire the old seed plates and the old master passphrase. Generations from before the switch can no longer decrypt their secrets; collect them with =nix-collect-garbage --delete-older-than= when convenient.
+
+** Service state the new root breaks
+
+Values derived from the root change when the root does. Activation writes the new ones, but a service that stored the old value in its own data keeps using it. Check each after its host reboots in the switch phase; the values set then stay through finalize.
+
+- Home Assistant on Hub stores the MQTT broker password in =/var/lib/hass/.storage/core.config_entries= and gets "Not authorized". With Home Assistant stopped, set the =mqtt= entry's password from =/run/mosquitto-passwords/homeassistant=, then start it and look for =u'homeassistant'= in Mosquitto's log.
+- Nojoin on Kit keeps its old Postgres password inside the database. Set the new one from =/run/nojoin/POSTGRES_PASSWORD= with =ALTER USER postgres= through =docker exec -i nojoin-db psql= (pass the statement on stdin, never as an argument). Its =DATA_ENCRYPTION_KEY= changes too, so stored subscriptions and calendar tokens no longer decrypt, though the settings page still shows them connected; disconnect and reconnect each one.
+- The =*arr= services on Lux use the machine ID as their API key, so clients outside the fleet that store a key need the new one.
+- Herdr cores tie their identity to the machine ID and start over with a new one ("this disk came from another machine"), so saved pairings fail as "needs a login" or "a different core answers there". On each machine that runs Herdr, re-pair with =hc machine rm NAME= and =hc machine add TARGET=.
 
 ** Afterwards
 
