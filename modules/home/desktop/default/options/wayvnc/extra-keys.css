@@ -47,20 +47,29 @@
 
 .noVNC_extra_key {
     flex: 1 0 auto;
-    min-width: 36px;
+    min-width: 40px;
     height: 100%;
     margin: 0;
-    padding: 0 8px;
+    padding: 0 6px;
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 6px;
     background-color: transparent;
     color: white;
-    font: inherit;
-    font-size: 14px;
-    line-height: 1;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+}
+
+.noVNC_extra_key svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .noVNC_extra_key:active {
