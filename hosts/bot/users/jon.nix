@@ -32,8 +32,18 @@
         hl.workspace_rule({ workspace = "name:kiosk", monitor = "HDMI-A-1", default = true })
         hl.device({ name = "tenizo-tenizo_r7series_tc", output = "HDMI-A-1" })
 
+        -- The touchscreen is June's kiosk alone. Hyprland lists it first, so
+        -- start the cursor (and focus) on the dummy plug, and open every
+        -- window there whichever monitor has focus. June's kiosk window will
+        -- need its own rule after this one, sending it to HDMI-A-1.
+        hl.config({ cursor = { default_monitor = "HDMI-A-2" } })
+        hl.window_rule({ name = "bot-main-monitor", match = { class = ".*" }, monitor = "HDMI-A-2" })
       '';
   };
+
+  # Bar and notifications stay off the kiosk too.
+  programs.waybar.settings.bar.output = ["HDMI-A-2"];
+  services.mako.settings.output = "HDMI-A-2";
 
   # Reached remotely and always on: never lock or blank the screen.
   services.hypridle.enable = lib.mkForce false;
