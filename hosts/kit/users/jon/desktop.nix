@@ -36,6 +36,13 @@ _: {
     waybar.herdr.enable = true;
   };
 
+  # This desktop's main monitor in a browser at https://vnc.kit, a fallback
+  # for when Moonlight is not at hand
+  services.wayvnc = {
+    enable = true;
+    output = "DP-1";
+  };
+
   # Hide monitor speakers
   sound.hiddenSinks = ["alsa_output.pci-0000_01_00.1.hdmi-stereo"];
 
