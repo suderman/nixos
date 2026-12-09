@@ -14,7 +14,7 @@
 - `10.1.0.8` Universal Devices - ISY-944i
 - `10.1.0.9` 2020 MacBook Air - macOS
 - `10.1.0.10` Dell OptiPlex 5080 Micro - NixOS
-  ([bot](../../hosts/bot/), joining the fleet)
+  ([bot](../../hosts/bot/))
 
 ## Router Configuration
 

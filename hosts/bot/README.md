@@ -19,7 +19,9 @@
   </tr>
 </table>
 
-June's own always-on desktop, sitting at home. It is joining the fleet.
+June's own always-on desktop, sitting at home. It runs her daemon, Forgejo
+(`https://git.bot`), Recall's message capture, and the jobs that write my
+calendar, Fresha, Asana and health records into Org.
 
 Its configuration boots it straight into a [Hyprland](https://hypr.land/) desktop
 logged in as me, `jon`. The desktop runs on the UGREEN dummy plug (`HDMI-A-2`) at
@@ -38,17 +40,16 @@ The data disk is mounted on demand and watched by
 ## Networking
 
 bot is a fixed home host, like hub, kit, lux and pow: its primary zone is
-[home](../../zones/home/), and it is meant to join the tailnet the same way they
-do. Its configuration does not match them yet. It does not set
-`services.tailscale.preferLocalRoute`, which the other fixed home hosts use to
-keep local LAN traffic off Tailscale, and its tailnet address gets added to
-[zones/tail](../../zones/tail/) once it joins.
+[home](../../zones/home/), its tailnet address is in
+[zones/tail](../../zones/tail/), and it sets
+`services.tailscale.preferLocalRoute` to keep local LAN traffic off Tailscale.
 
 ## June
 
 June runs in my account here, as she does on kit: my files, repositories and
 browser sessions are what make her useful, so a separate user would only move
-the same access to different paths. Her daemon is configured on kit, and bot's
-June client points there for now. bot is set up as her desktop, with her coding
-agents and a Syncthing copy of my org, media and profile folders. See [June's repo](https://github.com/suderman/june)
+the same access to different paths. Her daemon runs here, behind
+`https://june.bot`, and kit and cog connect to it as runners, so she can start
+and watch agents on them. bot is set up as her desktop, with her coding agents
+and a Syncthing copy of my org, media and profile folders. See [June's repo](https://github.com/suderman/june)
 for what she is.

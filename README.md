@@ -1,8 +1,7 @@
 # NixOS fleet & dotfiles
 
-One NixOS flake runs my personal infrastructure: four machines at home, one
-offsite at work, a small VPS in the cloud, and two laptops, all on Tailscale. A
-fifth home machine, `bot`, is joining the fleet.
+One NixOS flake runs my personal infrastructure: five machines at home, one
+offsite at work, a small VPS in the cloud, and two laptops, all on Tailscale.
 
 Every host has a three-letter name that doubles as a private TLD. Blocky DNS,
 Traefik, and a custom CA kept in agenix give internal services trusted HTTPS at
@@ -15,13 +14,13 @@ from home or anywhere on the tailnet.
 
 | Host              | Role                                                                             | Hardware                                        |
 | ----------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [kit](hosts/kit/) | My desktop and GPU box: Ollama, ComfyUI, nojoin, Forgejo, Attic Nix cache        | FormD T1, i7-14700K, RTX 4070 Ti SUPER, 64 GB   |
+| [kit](hosts/kit/) | My desktop and GPU box: Ollama, ComfyUI, nojoin, gaming, Attic Nix cache         | FormD T1, i7-14700K, RTX 4070 Ti SUPER, 64 GB   |
 | [hub](hosts/hub/) | Home Assistant (Zigbee + Z-Wave), UniFi, Grafana, Beszel, ntfy, DNS              | 2013 Intel NUC, i3-4010U, 8 GB                  |
 | [lux](hosts/lux/) | Jellyfin, Plex, the arrs, Immich, Samba/NFS, Backblaze                           | Intel NUC 11, i7-1165G7, 32 GB, 4x 10 TB RAID10 |
 | [pow](hosts/pow/) | Home gym Zwift box and local backup pool                                         | 2009 Mac Pro, 2x Xeon X5570, 40 GB, RX 580      |
 | [eve](hosts/eve/) | Offsite backup pool at work, tailnet DNS, work subnet router                     | 2009 Mac Pro, Xeon W3540, 8 GB                  |
 | [dot](hosts/dot/) | Public web host for [boomboombaby.ca](https://boomboombaby.ca) behind Cloudflare | Linode, 1 vCPU, 1 GB                            |
-| [bot](hosts/bot/) | June's always-on desktop _(joining the fleet)_                                   | Dell OptiPlex 5080 Micro, 10th-gen i5, 32 GB    |
+| [bot](hosts/bot/) | June's always-on desktop: her daemon, Forgejo, Recall, Org exports               | Dell OptiPlex 5080 Micro, 10th-gen i5, 32 GB    |
 | [cog](hosts/cog/) | My work laptop                                                                   | Framework Laptop 13, i7-1165G7, 32 GB           |
 | [wit](hosts/wit/) | Family laptop                                                                    | ThinkPad T480s, i7-8550U, 16 GB                 |
 
@@ -52,8 +51,9 @@ Also in [hosts/](hosts/): [iso](hosts/iso/), a custom NixOS installer, and
 plans work in Emacs Org Mode and dispatches coding agents across the fleet in
 `herdr-core` sessions. This repo holds her NixOS and Home Manager wiring:
 [modules/home/default/options/june.nix](modules/home/default/options/june.nix).
-She works in my account on every host. Her daemon is configured on `kit` today,
-and `bot`, her own desktop, is joining the fleet.
+She works in my account on every host. Her daemon runs on `bot`, her own
+always-on desktop, and `kit` and `cog` connect to it as runners for the agents
+she starts there.
 
 ## Exploring the repo
 
