@@ -16,6 +16,7 @@ const icons = {
     meta: `<path d="M12 2.5 21.5 12 12 21.5 2.5 12Z"/><circle cx="12" cy="12" r="1" fill="currentColor"/>`,
     super: `<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>`,
     shift: `<path d="M12 3.5 3.5 12H8v8h8v-8h4.5Z"/>`,
+    pan: `<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>`,
     scale: `<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><rect x="8" y="8" width="8" height="8" rx="1"/>`,
     left: `<path d="M16.5 5.5v13L7 12Z" fill="currentColor"/>`,
     right: `<path d="M7.5 5.5v13L17 12Z" fill="currentColor"/>`,
@@ -103,6 +104,20 @@ const scale = addButton("scale", "Local scaling (toggle)", () => {
 const showScale = () => scale.classList.toggle("noVNC_selected", resize.value === "scale");
 resize.addEventListener("change", showScale);
 
+// noVNC's viewport drag: while on, a drag pans a desktop larger than the
+// window and a tap still clicks. noVNC offers it only while it clips the
+// view (scaling off, which phones always clip) and enables it only when the
+// desktop overflows; the strip button follows noVNC's own.
+const dragSource = document.getElementById("noVNC_view_drag_button");
+const pan = addButton("pan", "Pan the view (toggle)", () => UI.toggleViewDrag());
+const showPan = () => {
+    pan.hidden = dragSource.classList.contains("noVNC_hidden");
+    pan.disabled = dragSource.disabled;
+    pan.classList.toggle("noVNC_selected", dragSource.classList.contains("noVNC_selected"));
+};
+new MutationObserver(showPan).observe(dragSource, { attributeFilter: ["class", "disabled"] });
+showPan();
+
 const key = (icon, title, keysym, code) =>
     addButton(icon, title, () => UI.sendKey(keysym, code));
 
@@ -113,6 +128,7 @@ mirror(keyboard, "noVNC_keyboard_button");
 
 bar.append(
     scale,
+    pan,
     addModifier("super", "Super", KeyTable.XK_Super_L, "MetaLeft"),
     addModifier("control", "Ctrl", KeyTable.XK_Control_L, "ControlLeft"),
     addModifier("meta", "Alt", KeyTable.XK_Alt_L, "AltLeft"),

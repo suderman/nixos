@@ -76,6 +76,15 @@
     stroke-linejoin: round;
 }
 
+.noVNC_extra_key[hidden] {
+    display: none;
+}
+
+.noVNC_extra_key:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 .noVNC_extra_key:active {
     background-color: rgba(205, 214, 244, 0.2);
 }
