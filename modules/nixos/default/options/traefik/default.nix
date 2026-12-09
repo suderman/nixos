@@ -265,87 +265,99 @@ in {
     # CF_DNS_API_TOKEN=xxxxxx
     age.secrets.cloudflare.rekeyFile = ./cloudflare.age;
     systemd.services.traefik = {
-      # Certificates are regenerated during activation and loaded only at process start.
-      restartTriggers = [config.system.activationScripts.traefik.text];
+      # Certificates are loaded only at process start.
+      requires = ["traefik-certs.service"];
+      after = ["traefik-certs.service"];
+      restartTriggers = [config.systemd.services.traefik-certs.script];
       serviceConfig.EnvironmentFile = [config.age.secrets.cloudflare.path];
     };
 
-    # Self-signed certificates
-    system.activationScripts.traefik.text = let
-      inherit (builtins) concatStringsSep toString;
-      inherit (lib) concatMapStrings imap1 unique;
-      caKey = config.age.secrets.ca.path;
+    # Self-signed certificates, issued once the persisted data directory is
+    # mounted. Boot activation runs before that mount, so certificates written
+    # then were hidden under the persisted ones.
+    systemd.services.traefik-certs = {
+      description = "Issue Traefik's self-signed certificates";
+      unitConfig.RequiresMountsFor = [cfg.dataDir];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      path = [pkgs.openssl];
+      script = let
+        inherit (builtins) concatStringsSep toString;
+        inherit (lib) concatMapStrings imap1 unique;
+        caKey = config.age.secrets.ca.path;
 
-      # All IP addresses this host is reachable at
-      addresses = concatStringsSep "\n" (
-        imap1
-        (i: x: "IP.${toString i} = ${x}")
-        config.networking.addresses
-      );
+        # All IP addresses this host is reachable at
+        addresses = concatStringsSep "\n" (
+          imap1
+          (i: x: "IP.${toString i} = ${x}")
+          config.networking.addresses
+        );
 
-      # openssl config file for each hostName
-      mkConfig = hostName:
-        pkgs.writeTextFile {
-          name = "openssl.cnf";
-          text = ''
-            [ req ]
-            distinguished_name = req_distinguished_name
-            req_extensions = v3_req
+        # openssl config file for each hostName
+        mkConfig = hostName:
+          pkgs.writeTextFile {
+            name = "openssl.cnf";
+            text = ''
+              [ req ]
+              distinguished_name = req_distinguished_name
+              req_extensions = v3_req
 
-            [ req_distinguished_name ]
-            commonName = ${hostName}
+              [ req_distinguished_name ]
+              commonName = ${hostName}
 
-            [ v3_req ]
-            basicConstraints = CA:FALSE
-            keyUsage = nonRepudiation, digitalSignature, keyEncipherment
-            subjectAltName = @alt_names
+              [ v3_req ]
+              basicConstraints = CA:FALSE
+              keyUsage = nonRepudiation, digitalSignature, keyEncipherment
+              subjectAltName = @alt_names
 
-            [ alt_names ]
-            DNS.1 = ${hostName}
-            ${lib.optionalString (lib.hasInfix "." hostName) "DNS.2 = *.${hostName}"}
-            ${addresses}
+              [ alt_names ]
+              DNS.1 = ${hostName}
+              ${lib.optionalString (lib.hasInfix "." hostName) "DNS.2 = *.${hostName}"}
+              ${addresses}
+            '';
+          };
+
+        # openssl commands for each hostName
+        perHostName = hostName: let
+          opensslConfig = mkConfig hostName;
+        in
+          # bash
+          ''
+            openssl req -new \
+              -key ${cfg.cert}/key \
+              -config ${opensslConfig} \
+              -extensions v3_req \
+              -subj "/CN=${hostName}" \
+              -out ${cfg.cert}/csr
+
+            openssl x509 -req \
+              -days 365 \
+              -in ${cfg.cert}/csr \
+              -extfile ${opensslConfig} \
+              -extensions v3_req \
+              -CA ${cfg.ca} \
+              -CAkey ${caKey} \
+              -CAserial ${cfg.cert}/serial \
+              -out ${cfg.cert}/${hostName}.crt
+
+            rm -f ${cfg.cert}/csr
           '';
-        };
-
-      # openssl commands for each hostName
-      perHostName = hostName: let
-        opensslConfig = mkConfig hostName;
       in
+        # Create self-signed certificates for each hostName, signed by custom CA
         # bash
         ''
-          openssl req -new \
-            -key ${cfg.cert}/key \
-            -config ${opensslConfig} \
-            -extensions v3_req \
-            -subj "/CN=${hostName}" \
-            -out ${cfg.cert}/csr
-
-          openssl x509 -req \
-            -days 365 \
-            -in ${cfg.cert}/csr \
-            -extfile ${opensslConfig} \
-            -extensions v3_req \
-            -CA ${cfg.ca} \
-            -CAkey ${caKey} \
-            -CAserial ${cfg.cert}/serial \
-            -out ${cfg.cert}/${hostName}.crt
-
-          rm -f ${cfg.cert}/csr
+          mkdir -p ${cfg.cert}
+          chmod 775 ${cfg.cert}
+          [[ -e ${cfg.cert}/key ]] || openssl genrsa -out ${cfg.cert}/key 4096
+          [[ -e ${cfg.cert}/serial ]] || echo 01 > ${cfg.cert}/serial
+          if [[ -f ${caKey} ]]; then
+            ${concatMapStrings perHostName (unique cfg.internalHostNames)}
+          fi
+          chown -R traefik:traefik ${cfg.cert}
         '';
-    in
-      # Create self-signed certificates for each hostName, signed by custom CA
-      # bash
-      ''
-        PATH="$PATH:${pkgs.openssl}/bin"
-        mkdir -p ${cfg.cert}
-        chmod 775 ${cfg.cert}
-        [[ -e ${cfg.cert}/key ]] || openssl genrsa -out ${cfg.cert}/key 4096
-        [[ -e ${cfg.cert}/serial ]] || echo 01 > ${cfg.cert}/serial
-        if [[ -f ${caKey} ]]; then
-          ${concatMapStrings perHostName (unique cfg.internalHostNames)}
-        fi
-        chown -R traefik:traefik ${cfg.cert}
-      '';
+    };
 
     # Configure prometheus to check traefik's metrics
     services.prometheus = {
