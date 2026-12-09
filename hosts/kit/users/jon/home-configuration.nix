@@ -16,15 +16,6 @@
   # The data disk supplies this bind mount, not main-disk impermanence storage.
   home.directories.DATA.persist = lib.mkForce null;
 
-  # Only kit writes the shared appearance file; other machines consume it.
-  programs.emacs.exportStyle = true;
-
-  # Only kit writes the SSH hosts Termux reads from the synced profile.
-  programs.ssh.exportHosts = true;
-
-  # Only kit archives old finished Org headings, so Syncthing sees one writer.
-  programs.emacs.archiveOrg = true;
-
   # Only kit follows hc events for agent notices; its core has cog, lux, and
   # bot added.
   programs.june.notify.watch = true;

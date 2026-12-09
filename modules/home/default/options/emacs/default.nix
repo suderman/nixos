@@ -58,12 +58,12 @@
         [[ ''${1:-} == --dry-run ]] && dry=t
         init="''${XDG_CONFIG_HOME:-$HOME/.config}/emacs/init.el"
         [[ -f $init ]] || { echo "org-archive-old: no Emacs checkout at $init" >&2; exit 1; }
-        exec emacs --batch -l "$init" --eval "(suderman/org-archive-old-done 14 $dry)"
+        exec emacs --batch -l "$init" --eval "(suderman/org-archive-old-done 7 $dry)"
       '';
   };
 in {
   options.programs.emacs.exportStyle = lib.mkEnableOption "exporting shared Emacs appearance to a synced file (enable on one desktop host only)";
-  options.programs.emacs.archiveOrg = lib.mkEnableOption "nightly archiving of Org headings closed 14 or more days ago (enable on one host only, so Syncthing sees a single writer)";
+  options.programs.emacs.archiveOrg = lib.mkEnableOption "nightly archiving of Org headings closed 7 or more days ago (enable on one host only, so Syncthing sees a single writer)";
 
   config = mkIf cfg.enable {
     # Only desktop hosts have the light/dark Stylix toggle the exporter reads.
@@ -138,7 +138,7 @@ in {
     home.packages = lib.optional cfg.archiveOrg orgArchive;
 
     systemd.user.services.org-archive = mkIf cfg.archiveOrg {
-      Unit.Description = "Archive Org headings closed 14 or more days ago";
+      Unit.Description = "Archive Org headings closed 7 or more days ago";
       Service = {
         Type = "oneshot";
         ExecStart = lib.getExe orgArchive;

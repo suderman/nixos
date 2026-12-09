@@ -13,6 +13,14 @@
     ]
     ++ flake.lib.ls ./.;
 
+  # bot, the always-on headless desktop beside June, is the one writer of these
+  # synced files, so Syncthing sees one writer: the shared Emacs appearance,
+  # the SSH hosts Termux reads from the synced profile, and the nightly archive
+  # of old finished Org headings.
+  programs.emacs.exportStyle = true;
+  programs.ssh.exportHosts = true;
+  programs.emacs.archiveOrg = true;
+
   wayland.windowManager.hyprland.lua = {
     monitors = [
       {
