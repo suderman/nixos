@@ -15,10 +15,18 @@
   stateDir = ".local/state/wayvnc";
   rsaKey = "${config.home.homeDirectory}/${stateDir}/rsa_key.pem";
 
-  # noVNC's files with an index, so the bare URL opens the client.
+  # noVNC's files with an index, so the bare URL opens the client, and a
+  # vnc.html that adds the extra-keys strip and keeps it above a phone's
+  # keyboard. The build fails if either marker leaves upstream's vnc.html.
   webDir = pkgs.runCommand "novnc-web" {} ''
     mkdir $out
     ln -s ${pkgs.novnc}/share/webapps/novnc/* $out/
+    rm $out/vnc.html
+    substitute ${pkgs.novnc}/share/webapps/novnc/vnc.html $out/vnc.html \
+      --replace-fail 'user-scalable=no">' 'user-scalable=no, interactive-widget=resizes-content">' \
+      --replace-fail '</head>' '<link rel="stylesheet" href="extra-keys.css"><script type="module" src="extra-keys.js"></script></head>'
+    cp ${./extra-keys.js} $out/extra-keys.js
+    cp ${./extra-keys.css} $out/extra-keys.css
     ln -s vnc.html $out/index.html
   '';
 in {

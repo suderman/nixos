@@ -1,0 +1,80 @@
+/* The extra-keys strip (extra-keys.js): one row along the bottom while
+   connected, taking its own space so the remote screen is never under it. */
+:root {
+    --extra-keys-height: 40px;
+    --extra-keys-inset: env(safe-area-inset-bottom, 0px);
+}
+
+/* Track the browser's visible height as mobile toolbars and keyboards come
+   and go. */
+@supports (height: 100dvh) {
+    html {
+        height: 100dvh;
+    }
+}
+
+#noVNC_extra_keys_bar {
+    display: none;
+}
+
+:root.noVNC_connected #noVNC_container {
+    height: calc(100% - var(--extra-keys-height) - var(--extra-keys-inset));
+}
+
+:root.noVNC_connected #noVNC_extra_keys_bar {
+    display: flex;
+    gap: 4px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    height: calc(var(--extra-keys-height) + var(--extra-keys-inset));
+    padding: 4px max(4px, env(safe-area-inset-right, 0px))
+        calc(4px + var(--extra-keys-inset)) max(4px, env(safe-area-inset-left, 0px));
+    background-color: var(--novnc-darkgrey);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+#noVNC_extra_keys_bar::-webkit-scrollbar {
+    display: none;
+}
+
+.noVNC_extra_key {
+    flex: 1 0 auto;
+    min-width: 36px;
+    height: 100%;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    background-color: transparent;
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.noVNC_extra_key:active {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.noVNC_extra_key.noVNC_selected {
+    border-color: var(--novnc-lightblue);
+    background-color: var(--novnc-blue);
+}
+
+/* noVNC offers its on-screen keyboard to touch devices only. */
+@media not all and (any-pointer: coarse) {
+    #noVNC_extra_keys_keyboard {
+        display: none;
+    }
+}
