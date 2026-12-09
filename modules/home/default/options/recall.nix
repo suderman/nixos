@@ -117,6 +117,8 @@ in {
       systemd.user.services.recall-gmessages = {
         Unit = {
           Description = "Recall Google Messages sync through gmcli";
+          # A lost pairing or session stops the unit; say so instead of going stale.
+          OnFailure = lib.optional cfg.nightly.enable "recall-failure@%n.service";
           After = ["network-online.target"];
           Wants = ["network-online.target"];
           ConditionPathExists = "${home}/gmessages/session.json";
@@ -147,6 +149,8 @@ in {
       systemd.user.services.recall-telegram = {
         Unit = {
           Description = "Recall Telegram TDLib capture";
+          # A lost pairing or session stops the unit; say so instead of going stale.
+          OnFailure = lib.optional cfg.nightly.enable "recall-failure@%n.service";
           After = ["network-online.target"];
           Wants = ["network-online.target"];
           ConditionPathExists = "${home}/archive/config/sources/telegram.toml";
