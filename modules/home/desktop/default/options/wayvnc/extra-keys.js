@@ -124,8 +124,8 @@ bar.append(
     key("space", "Space", KeyTable.XK_space, "Space"),
     key("tab", "Tab", KeyTable.XK_Tab, "Tab"),
     key("escape", "Esc", KeyTable.XK_Escape, "Escape"),
-    keyboard,
     key("return", "Return", KeyTable.XK_Return, "Enter"),
+    keyboard,
 );
 
 // Taps must not move focus: that would close the on-screen keyboard and stop
