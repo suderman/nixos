@@ -36,8 +36,8 @@ then store the new value with =agenix edit=:
 | =modules/home/users/jon/accounts/password-*.age= | Fastmail, Gmail, and iCloud app passwords |
 | =modules/home/users/jon/apikeys-env.age=, =hosts/kit/apikeys-env.age= | every API key inside |
 | =modules/home/users/jon/nf-env.age=              | every credential inside                   |
-| =hosts/kit/users/jon/asana-org-token.age=        | Asana token                               |
-| =hosts/kit/users/jon/june-env.age=               | every credential inside                   |
+| =hosts/bot/users/jon/asana-org-token.age=        | Asana token                               |
+| =hosts/bot/users/jon/june-env.age=               | every credential inside                   |
 | =hosts/kit/users/jon/withings-sync.age=          | Withings credentials                      |
 | =modules/nixos/default/options/*/*.age=          | Forgejo, Gitea, FreshRSS, ISY             |
 

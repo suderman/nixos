@@ -54,7 +54,7 @@ Never decrypt, print, log, or request a PAT through agent tools or chat. For the
 kit/Jon instance, the user must enter it directly with:
 
 ```sh
-nix develop -c agenix edit hosts/kit/users/jon/asana-org-token.age
+nix develop -c agenix edit hosts/bot/users/jon/asana-org-token.age
 ```
 
 The decrypted secret contains only the raw PAT on one line. It must not contain

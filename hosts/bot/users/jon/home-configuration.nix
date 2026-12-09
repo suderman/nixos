@@ -5,11 +5,13 @@
 }: {
   # June's always-on desktop, in my account: her files, repositories, and
   # browser sessions are mine, so she works as me here as she does on kit.
-  imports = [
-    flake.homeModules.default
-    flake.homeModules.desktop.hyprland
-    flake.homeModules.users.jon
-  ];
+  imports =
+    [
+      flake.homeModules.default
+      flake.homeModules.desktop.hyprland
+      flake.homeModules.users.jon
+    ]
+    ++ flake.lib.ls ./.;
 
   wayland.windowManager.hyprland.lua = {
     monitors = [
@@ -109,7 +111,7 @@
   # listener the desktops, phone and runners reach as wss://june.bot/.
   programs.june = {
     daemon.enable = true;
-    apiKeys = ../../kit/users/jon/june-env.age;
+    apiKeys = ./june-env.age;
     telegram.enable = true;
     remote.enable = true;
   };
