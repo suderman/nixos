@@ -122,9 +122,6 @@
 
   services.attic.enable = true;
 
-  # Jon's June remote interface.
-  services.traefik.proxy.june = "http://127.0.0.1:7347";
-
   # Garmin fenix 6 pro
   hardware.garmin.deviceId = "091e:4cda";
 

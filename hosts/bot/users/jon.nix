@@ -93,9 +93,9 @@
   programs.herdr.enable = true;
   programs.june.accounts.enable = true;
 
-  # Her dispatcher runs AUTO headings for bot here, and the host runner links
-  # this host to her daemon on kit with the token from `june device add bot`,
-  # kept across the root reset as the desktop module keeps its own.
+  # Her dispatcher runs AUTO headings for bot here, beside her daemon. The
+  # token from `june device add bot` is kept across the root reset as the
+  # desktop module keeps its own.
   programs.june.dispatch.enable = true;
   programs.june.host.enable = true;
   persist.storage.directories = [
@@ -105,12 +105,12 @@
     }
   ];
 
-  # Her daemon, installed ahead of the move from kit but not started while kit's
-  # still runs there with Telegram. At cutover: drop this WantedBy override,
-  # enable telegram and remote, and point daemonHost here.
+  # June's daemon, moved here from kit on 2026-12-09, with Telegram and the
+  # listener the desktops, phone and runners reach as wss://june.bot/.
   programs.june = {
     daemon.enable = true;
     apiKeys = ../../kit/users/jon/june-env.age;
+    telegram.enable = true;
+    remote.enable = true;
   };
-  systemd.user.services.june.Install.WantedBy = lib.mkForce [];
 }

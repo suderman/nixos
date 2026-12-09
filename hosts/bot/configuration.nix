@@ -50,6 +50,9 @@
     };
   };
 
+  # Jon's June remote interface.
+  services.traefik.proxy.june = "http://127.0.0.1:7347";
+
   # Snapshots and backups
   services.btrbk.volumes = {
     "/mnt/main" = [

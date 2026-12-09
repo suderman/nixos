@@ -25,10 +25,10 @@
 
   programs.hermes.apiKeys = ./apikeys-env.age;
 
-  # June's client everywhere, her daemon on kit, and her own files kept with my Org files.
+  # June's client everywhere, her daemon on bot, and her own files kept with my Org files.
   programs.june = {
     enable = true;
-    daemonHost = "kit";
+    daemonHost = "bot";
     # My checkout runs in place of the pinned package wherever it is cloned.
     source = "${config.xdg.userDirs.extraConfig.SOURCE}/suderman/june";
     dataDir = "${config.xdg.userDirs.extraConfig.ORG}/june";
