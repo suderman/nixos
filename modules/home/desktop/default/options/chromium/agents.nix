@@ -7,11 +7,12 @@
 }: let
   cfg = config.programs.chromium;
   inherit (config.lib.chromium) switches;
-  inherit (perSystem.self) mkApplication;
+  inherit (perSystem.self) mkApplication mkScript;
   dataDir = ".config/chromium";
   webTypes = ["x-scheme-handler/http" "x-scheme-handler/https" "text/html" "application/xhtml+xml"];
 in {
   options.programs.chromium.agentDefault = lib.mkEnableOption "Chromium Agent as the default browser";
+  options.programs.chromium.agentKeepAlive = lib.mkEnableOption "visits to the sites open in Chromium Agent every 4 hours, so their sign-ins do not idle out";
 
   config = lib.mkIf cfg.enable {
     # Persist reboots but skip backups
@@ -76,6 +77,29 @@ in {
         mimeTypes = webTypes;
       }}/share/applications/chromium-agent.desktop";
       mimeApps.defaultApplications = lib.genAttrs webTypes (_: ["chromium-agent.desktop"]);
+    };
+
+    # Each site open in a tab gets a signed-in visit; sites that answer with a sign-in page
+    # are listed in the journal (journalctl --user -u chromium-agent-keep-alive).
+    systemd.user.services.chromium-agent-keep-alive = lib.mkIf cfg.agentKeepAlive {
+      Unit.Description = "Visit the sites open in Chromium Agent so their sign-ins stay alive";
+      Service = {
+        Type = "oneshot";
+        ExecStart = lib.getExe (mkScript {
+          name = "chromium-agent-keep-alive";
+          path = [pkgs.nodejs_24];
+          text = "exec node ${./keep-alive.mjs} ${toString cfg.remoteDebuggingPort}";
+        });
+      };
+    };
+    systemd.user.timers.chromium-agent-keep-alive = lib.mkIf cfg.agentKeepAlive {
+      Unit.Description = "Visit the sites open in Chromium Agent every 4 hours";
+      Timer = {
+        OnBootSec = "30min";
+        OnUnitActiveSec = "4h";
+        RandomizedDelaySec = "10min";
+      };
+      Install.WantedBy = ["timers.target"];
     };
 
     wayland.windowManager.hyprland.lua = {

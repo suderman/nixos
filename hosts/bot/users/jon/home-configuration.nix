@@ -74,6 +74,7 @@
 
   # Chromium Agent is the default browser here.
   programs.chromium.agentDefault = true;
+  programs.chromium.agentKeepAlive = true;
 
   # My mail, calendars, and contacts, for drafting only: no mail client and no
   # msmtp, so nothing here is set up to send. Drafts reach my Drafts folders
