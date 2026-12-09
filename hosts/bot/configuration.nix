@@ -53,6 +53,18 @@
   # Jon's June remote interface.
   services.traefik.proxy.june = "http://127.0.0.1:7347";
 
+  # Jon's Forgejo, moved here from kit on 2026-12-09, with a daily dump that
+  # btrbk carries to pow and eve with the rest of /mnt/main.
+  services.forgejo = {
+    enable = true;
+    name = "git";
+    dump = {
+      enable = true;
+      type = "tar.zst";
+      age = "14d";
+    };
+  };
+
   # Snapshots and backups
   services.btrbk.volumes = {
     "/mnt/main" = [
