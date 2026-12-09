@@ -35,7 +35,7 @@
   # Intel UHD 630 hardware encoding
   hardware.graphics.extraPackages = [pkgs.intel-media-driver];
 
-  # Moonlight is the way in; noVNC (vnc-jon.bot) is the browser fallback.
+  # Moonlight is the way in; noVNC (https://vnc.bot) is the browser fallback.
   services.sunshine = {
     enable = true;
     # Keep the desktop at a fixed size. Phone prep resizes the first output,

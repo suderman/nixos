@@ -1,6 +1,7 @@
 # services.wayvnc.enable = true;
 # This desktop in a browser: wayvnc on localhost, noVNC beside it, and Traefik in
-# front as vnc-USER.HOST (the NixOS module of the same name). Logins are the
+# front as vnc.HOST, or vnc-USER.HOST when several users on the host have it (the
+# NixOS module of the same name). Logins are the
 # user's own password through PAM. noVNC speaks none of wayvnc's RSA-AES types
 # (5 and 129), so relaxed encryption adds Apple's ARD login (30) for it; the
 # browser leg is TLS through Traefik and wayvnc listens only on loopback.
@@ -13,6 +14,13 @@
   cfg = config.services.wayvnc;
   stateDir = ".local/state/wayvnc";
   rsaKey = "${config.home.homeDirectory}/${stateDir}/rsa_key.pem";
+
+  # noVNC's files with an index, so the bare URL opens the client.
+  webDir = pkgs.runCommand "novnc-web" {} ''
+    mkdir $out
+    ln -s ${pkgs.novnc}/share/webapps/novnc/* $out/
+    ln -s vnc.html $out/index.html
+  '';
 in {
   options.services.wayvnc = {
     webPort = lib.mkOption {
@@ -71,7 +79,7 @@ in {
         PartOf = [cfg.systemdTarget];
       };
       Service = {
-        ExecStart = "${lib.getExe' pkgs.novnc "novnc"} --listen 127.0.0.1:${toString cfg.webPort} --vnc 127.0.0.1:${toString cfg.settings.port} --file-only";
+        ExecStart = "${lib.getExe' pkgs.novnc "novnc"} --listen 127.0.0.1:${toString cfg.webPort} --vnc 127.0.0.1:${toString cfg.settings.port} --web ${webDir} --file-only";
         Restart = "on-failure";
       };
       Install.WantedBy = [cfg.systemdTarget];
