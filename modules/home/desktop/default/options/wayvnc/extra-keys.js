@@ -127,8 +127,6 @@ keyboard.id = "noVNC_extra_keys_keyboard";
 mirror(keyboard, "noVNC_keyboard_button");
 
 bar.append(
-    scale,
-    pan,
     addModifier("super", "Super", KeyTable.XK_Super_L, "MetaLeft"),
     addModifier("control", "Ctrl", KeyTable.XK_Control_L, "ControlLeft"),
     addModifier("meta", "Alt", KeyTable.XK_Alt_L, "AltLeft"),
@@ -141,6 +139,9 @@ bar.append(
     key("tab", "Tab", KeyTable.XK_Tab, "Tab"),
     key("escape", "Esc", KeyTable.XK_Escape, "Escape"),
     key("return", "Return", KeyTable.XK_Return, "Enter"),
+    // View controls last, so the pan button coming and going moves no key.
+    scale,
+    pan,
     keyboard,
 );
 
