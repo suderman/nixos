@@ -23,19 +23,19 @@
   networking.domain = "home";
   services.tailscale.preferLocalRoute = "10.1.0.0/16";
 
-  # Her desktop starts at boot without waiting for a password.
+  # Her desktop, in my account, starts at boot without waiting for a password.
   services.displayManager = {
     defaultSession = "hyprland";
     autoLogin = {
       enable = true;
-      user = "june";
+      user = "jon";
     };
   };
 
   # Intel UHD 630 hardware encoding
   hardware.graphics.extraPackages = [pkgs.intel-media-driver];
 
-  # Moonlight is the way in; noVNC (vnc-june.bot) is the browser fallback.
+  # Moonlight is the way in; noVNC (vnc-jon.bot) is the browser fallback.
   services.sunshine = {
     enable = true;
     # Keep the desktop at a fixed size. Phone prep resizes the first output,
@@ -65,7 +65,7 @@
     volumes = {
       boot = {};
       main = {};
-      data.mounts = ["/mnt/data" "/data" "/home/june/data" "/home/june/media"];
+      data.mounts = ["/mnt/data" "/data" "/home/jon/data" "/home/jon/media"];
     };
   };
 
@@ -86,22 +86,22 @@
       ];
     };
   in {
-    "/home/june/data" = bind "/mnt/data/storage";
-    "/home/june/media" = bind "/mnt/data/scratch/media";
+    "/home/jon/data" = bind "/mnt/data/storage";
+    "/home/jon/media" = bind "/mnt/data/scratch/media";
   };
 
-  # June owns the top of ~/data and ~/media
+  # I own the top of ~/data and ~/media
   tmpfiles.directories = [
     {
       target = "/mnt/data/storage";
       mode = 755;
-      user = "june";
+      user = "jon";
       group = "users";
     }
     {
       target = "/mnt/data/scratch/media";
       mode = 755;
-      user = "june";
+      user = "jon";
       group = "users";
     }
   ];

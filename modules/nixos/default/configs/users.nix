@@ -154,10 +154,9 @@ in {
   users.defaultUserShell = pkgs.zsh;
   programs.zsh.enable = true;
 
-  # Allow local agents running as Jon, and June on her own host, to rebuild
-  # without an interactive prompt.
+  # Allow local agents running as Jon to rebuild without an interactive prompt.
   security.sudo.extraRules = let
-    users = builtins.filter (name: builtins.elem name userNames) ["jon" "june"];
+    users = builtins.filter (name: builtins.elem name userNames) ["jon"];
   in
     lib.optional (users != []) {
       inherit users;

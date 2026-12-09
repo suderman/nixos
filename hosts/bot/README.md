@@ -22,7 +22,7 @@
 June's own always-on desktop, sitting at home. It is joining the fleet.
 
 Its configuration boots it straight into a [Hyprland](https://hypr.land/) desktop
-logged in as June. The desktop runs on the UGREEN dummy plug (`HDMI-A-2`) at
+logged in as me, `jon`. The desktop runs on the UGREEN dummy plug (`HDMI-A-2`) at
 1920×1080 and 60 Hz. Open **Desktop** in Moonlight at 1080p/60 FPS. Sunshine
 uses Intel H.264 hardware encoding. noVNC is the browser fallback and shows
 the same output.
@@ -46,7 +46,9 @@ keep local LAN traffic off Tailscale, and its tailnet address gets added to
 
 ## June
 
-June's daemon is configured on kit, and bot's June client points there for now.
-bot is set up as her desktop, with her coding agents and a Syncthing copy of my
-org, media and profile folders. See [June's repo](https://github.com/suderman/june)
+June runs in my account here, as she does on kit: my files, repositories and
+browser sessions are what make her useful, so a separate user would only move
+the same access to different paths. Her daemon is configured on kit, and bot's
+June client points there for now. bot is set up as her desktop, with her coding
+agents and a Syncthing copy of my org, media and profile folders. See [June's repo](https://github.com/suderman/june)
 for what she is.

@@ -26,9 +26,9 @@
   programs.emacs.archiveOrg = true;
 
   # Only kit follows hc events for agent notices; its core has cog, lux, and
-  # June's account on bot added.
+  # bot added.
   programs.june.notify.watch = true;
-  services.herdr.machines = ["cog" "lux" "june@bot"];
+  services.herdr.machines = ["cog" "lux" "bot"];
 
   # Programs
   programs.davinci-resolve = {

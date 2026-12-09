@@ -16,7 +16,7 @@ This tree is the source of truth for user-level identity material:
   account; `lib/users.nix` turns it into `authorizedKeys.keyFiles` for the
   current scheme (and the next one during a rotation)
 
-Examples in this repo include both normal login users (`jon`, `ness`, `june`) and
+Examples in this repo include both normal login users (`jon`, `ness`) and
 system users (`root`, `btrbk`, `beszel`).
 
 ## How it is consumed

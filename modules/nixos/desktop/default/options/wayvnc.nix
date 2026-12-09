@@ -10,7 +10,7 @@ in {
   # wayvnc checks passwords against its own PAM service.
   security.pam.services = lib.mkIf (users != []) {wayvnc = {};};
 
-  # noVNC for each user, from LAN and tailnet only: { "vnc-june" = "http://127.0.0.1:6180"; }
+  # noVNC for each user, from LAN and tailnet only: { "vnc-jon" = "http://127.0.0.1:6080"; }
   services.traefik.proxy = lib.listToAttrs (map (user: {
       name = "vnc-${user.home.username}";
       value = "http://127.0.0.1:${toString user.services.wayvnc.webPort}";

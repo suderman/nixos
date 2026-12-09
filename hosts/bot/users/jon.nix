@@ -1,8 +1,106 @@
-{flake, ...}: {
-  # Mostly SSH; June's account autologins and has the synced folders.
+{
+  lib,
+  flake,
+  ...
+}: {
+  # June's always-on desktop, in my account: her files, repositories, and
+  # browser sessions are mine, so she works as me here as she does on kit.
   imports = [
     flake.homeModules.default
     flake.homeModules.desktop.hyprland
     flake.homeModules.users.jon
   ];
+
+  wayland.windowManager.hyprland.lua = {
+    monitors = [
+      {
+        output = "HDMI-A-2"; # UGREEN dummy plug
+        mode = "1920x1080@60";
+      }
+      {
+        output = "HDMI-A-1"; # LESOWN touchscreen
+        mode = "1024x600@59.82";
+        position = "1920x0";
+      }
+    ];
+    features.bot-displays =
+      # lua
+      ''
+        for workspace = 1, 9 do
+          hl.workspace_rule({ workspace = tostring(workspace), monitor = "HDMI-A-2", default = workspace == 1 })
+        end
+        hl.workspace_rule({ workspace = "name:kiosk", monitor = "HDMI-A-1", default = true })
+        hl.device({ name = "tenizo-tenizo_r7series_tc", output = "HDMI-A-1" })
+
+      '';
+  };
+
+  # Reached remotely and always on: never lock or blank the screen.
+  services.hypridle.enable = lib.mkForce false;
+
+  # Browser fallback for devices without Moonlight
+  services.wayvnc = {
+    enable = true;
+    output = "HDMI-A-2";
+  };
+
+  # Chromium Agent is the default browser here.
+  programs.chromium.agentDefault = true;
+
+  # My mail, calendars, and contacts, for drafting only: no mail client and no
+  # msmtp, so nothing here is set up to send. Drafts reach my Drafts folders
+  # through mbsync. kit keeps the snapshotted copy; this one refills from the
+  # servers.
+  accounts.enable = true;
+  accounts.persist = "scratch";
+  programs.neomutt.enable = lib.mkForce false;
+  programs.msmtp.enable = lib.mkForce false;
+  accounts.email.accounts = lib.genAttrs ["suderman" "nonfiction"] (_: {
+    neomutt.enable = lib.mkForce false;
+    msmtp.enable = lib.mkForce false;
+  });
+
+  # Org, media, and profile from my always-on devices. The data disk supplies
+  # ~/data and ~/media as bind mounts (hosts/bot/configuration.nix), not
+  # main-disk persistence; ~/media copies my backed-up media, so it is scratch.
+  services.syncthing.enable = true;
+  services.syncthing.deviceIds = lib.mkForce {
+    kit = "ARS5AY4-HVAKVHE-5IIYPX5-DZORQBR-UHYYQIQ-ON7JMUI-2PPI5IS-EW3IKAZ";
+    cog = "PPAG274-GPYIMXP-5CY62WF-B4QNQCP-5KWIT3Y-RG6OCJG-PRQDBP3-HW5VBQY";
+    lux = "SZAA6CG-YRKTOWY-QLMU4LA-33VPG47-UQNVEMS-SS3TPGA-26KBCLS-WSJYDQU";
+  };
+  home.directories.DATA.persist = lib.mkForce null;
+  home.directories.MEDIA.persist = lib.mkForce null;
+  home.directories.GAMES.enable = lib.mkForce false;
+
+  # Workers, each harness logged in on this desktop
+  programs.agents.enable = true;
+  programs.antigravity-cli.enable = true;
+  programs.claude-code.enable = true;
+  programs.codex.enable = true;
+  programs.opencode.enable = true;
+  programs.pi-coding-agent.enable = true;
+  programs.herdr.enable = true;
+  programs.june.accounts.enable = true;
+
+  # Her dispatcher runs AUTO headings for bot here, and the host runner links
+  # this host to her daemon on kit with the token from `june device add bot`,
+  # kept across the root reset as the desktop module keeps its own.
+  programs.june.dispatch.enable = true;
+  programs.june.host.enable = true;
+  persist.storage.directories = [
+    {
+      directory = ".local/state/june-desktop";
+      mode = "0700";
+    }
+  ];
+
+  # Her daemon, installed ahead of the move from kit but not started while kit's
+  # still runs there with Telegram. At cutover: drop this WantedBy override,
+  # enable telegram and remote, and point daemonHost here.
+  programs.june = {
+    daemon.enable = true;
+    apiKeys = ../../kit/users/jon/june-env.age;
+  };
+  systemd.user.services.june.Install.WantedBy = lib.mkForce [];
 }

@@ -51,9 +51,9 @@ Also in [hosts/](hosts/): [iso](hosts/iso/), a custom NixOS installer, and
 [June](https://github.com/suderman/june) is my personal AI assistant. She
 plans work in Emacs Org Mode and dispatches coding agents across the fleet in
 `herdr-core` sessions. This repo holds her NixOS and Home Manager wiring:
-[modules/home/default/options/june.nix](modules/home/default/options/june.nix)
-and [modules/home/users/june/](modules/home/users/june/). Her daemon is
-configured on `kit` today, and `bot`, her own desktop, is joining the fleet.
+[modules/home/default/options/june.nix](modules/home/default/options/june.nix).
+She works in my account on every host. Her daemon is configured on `kit` today,
+and `bot`, her own desktop, is joining the fleet.
 
 ## Exploring the repo
 
