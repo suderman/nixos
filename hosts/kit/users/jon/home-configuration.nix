@@ -64,8 +64,6 @@
   programs.projectm.enable = true; # visualizer
 
   # User services
-  # Recall is moving to bot; kit keeps the CLI and data until the copy is checked.
-  services.recall.enable = true;
   services.handy.enable = true;
   services.syncthing.enable = true;
   services.attic-cache = {
