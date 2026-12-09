@@ -12,6 +12,8 @@ in {
   options.services.recall = {
     enable = lib.mkEnableOption "Recall CLI and persistent data";
     bluebubbles.enable = lib.mkEnableOption "Recall BlueBubbles capture";
+    telegram.enable = lib.mkEnableOption "Recall Telegram TDLib capture";
+    gmessages.enable = lib.mkEnableOption "Recall Google Messages capture through gmcli";
     package = lib.mkOption {
       type = lib.types.package;
       default = perSystem.recall.default;
@@ -107,6 +109,68 @@ in {
           };
         };
     }
+    (lib.mkIf cfg.gmessages.enable {
+      # gmcli holds the phone pairing (session.json) and its own archive; the nightly
+      # copies changed rows with `recall capture gmessages`. Pair once with `gmcli auth`.
+      home.packages = [perSystem.recall.gmcli];
+      home.sessionVariables.GMCLI_STORE = "${home}/gmessages";
+      systemd.user.services.recall-gmessages = {
+        Unit = {
+          Description = "Recall Google Messages sync through gmcli";
+          After = ["network-online.target"];
+          Wants = ["network-online.target"];
+          ConditionPathExists = "${home}/gmessages/session.json";
+          StartLimitIntervalSec = 3600;
+          StartLimitBurst = 5;
+        };
+        Service = {
+          Type = "simple";
+          UMask = "0077";
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          ProtectSystem = "strict";
+          ProtectHome = "read-only";
+          Environment = "GMCLI_STORE=${home}/gmessages";
+          ExecStart = "${perSystem.recall.gmcli}/bin/gmcli sync --follow";
+          Restart = "on-failure";
+          RestartSec = 60;
+          # Exit 3: Google ended the pairing. Restarting cannot fix it; run gmcli auth.
+          RestartPreventExitStatus = 3;
+          ReadWritePaths = ["${home}" "${config.persist.storage.path}/${cfg.dataDir}"];
+        };
+        Install.WantedBy = ["default.target"];
+      };
+    })
+    (lib.mkIf cfg.telegram.enable {
+      # Uses the TDLib session already saved under archive/data/state/telegram; a
+      # lost session needs an interactive login, so a stale one-time code is unset.
+      systemd.user.services.recall-telegram = {
+        Unit = {
+          Description = "Recall Telegram TDLib capture";
+          After = ["network-online.target"];
+          Wants = ["network-online.target"];
+          ConditionPathExists = "${home}/archive/config/sources/telegram.toml";
+          StartLimitIntervalSec = 600;
+          StartLimitBurst = 5;
+        };
+        Service = {
+          Type = "simple";
+          UMask = "0077";
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          ProtectSystem = "strict";
+          ProtectHome = "read-only";
+          WorkingDirectory = "${home}/archive";
+          EnvironmentFile = "${home}/archive/.env";
+          UnsetEnvironment = ["PYTHONPATH" "TELEGRAM_AUTH_CODE" "TELEGRAM_AUTH_PASSWORD"];
+          ExecStart = "${cfg.package}/bin/recall capture telegram tdlib-daemon --root ${home}/archive --poll-seconds 30";
+          Restart = "on-failure";
+          RestartSec = 60;
+          ReadWritePaths = ["${home}" "${config.persist.storage.path}/${cfg.dataDir}"];
+        };
+        Install.WantedBy = ["default.target"];
+      };
+    })
     (lib.mkIf cfg.nightly.enable {
       systemd.user.services.recall-nightly = {
         Unit = {
