@@ -6,7 +6,7 @@ fifth home machine, `bot`, is joining the fleet.
 
 Every host has a three-letter name that doubles as a private TLD. Blocky DNS,
 Traefik, and a custom CA kept in agenix give internal services trusted HTTPS at
-URLs like `https://jellyfin.lux`, `https://hass.hub`, and `https://git.kit`,
+URLs like `https://jellyfin.lux`, `https://hass.hub`, and `https://git.bot`,
 from home or anywhere on the tailnet.
 
 ![The NixOS fleet in the snow, with the unlit bot mini PC at the right and a cloud for the VPS.](docs/images/fleet-in-the-snow-with-bot.webp)

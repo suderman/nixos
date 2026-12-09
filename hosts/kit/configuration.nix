@@ -115,11 +115,6 @@
     package = pkgs.mariadb;
   };
 
-  services.forgejo = {
-    enable = true;
-    name = "git";
-  };
-
   services.attic.enable = true;
 
   # Garmin fenix 6 pro

@@ -14,7 +14,7 @@
     programs.tea = {
       enable = true;
       token = ./fj-token.age;
-      host = "git.kit";
+      host = "git.bot";
       user = "suderman";
     };
   };
