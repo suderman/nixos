@@ -189,13 +189,18 @@
         mv -fT "$tmp" "$dest"
       }
       put ${sshHosts} hosts.conf
+      # Fleet host blocks set UserKnownHostsFile none, so Termux trusts fleet
+      # host keys only through this copy of the system known hosts.
+      if [ -f /etc/ssh/ssh_known_hosts ]; then
+        put /etc/ssh/ssh_known_hosts ssh_known_hosts
+      fi
       if [ -f "$HOME/.ssh/config.local" ]; then
         put "$HOME/.ssh/config.local" config.local
       fi
     '';
   };
 in {
-  options.programs.ssh.exportHosts = lib.mkEnableOption "exporting the generated SSH host blocks and ~/.ssh/config.local to the synced profile for Termux (enable on one host only)";
+  options.programs.ssh.exportHosts = lib.mkEnableOption "exporting the generated SSH host blocks, the system known hosts and ~/.ssh/config.local to the synced profile for Termux (enable on one host only)";
 
   config.programs.ssh = {
     enable = true;
