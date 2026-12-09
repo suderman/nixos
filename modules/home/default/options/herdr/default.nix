@@ -14,14 +14,18 @@
   core = config.services.herdr.finalPackage;
   # Focus follows the mouse between panes, as in Hyprland: herdr-app PR #837,
   # pinned to its head commit. Drop the patch once a release includes it; the
-  # settings below keep it on.
+  # settings below keep it on. 0.1.21 added `updates` to a test line the PR
+  # also edits, so postFetch adds it to both sides of that hunk.
   app = perSystem.herdr-nix.herdr.overrideAttrs (old: {
     patches =
       (old.patches or [])
       ++ [
         (pkgs.fetchpatch {
           url = "https://github.com/herdrdev/herdr-app/compare/be056017fb72d48012b5c2074abab6e370cf9686...1b90132c6498498ac626860c693a0a17dbefbb52.diff";
-          hash = "sha256-yiGY7Wcbq9uGt+5xRGI1tJIvwZhvp5Rvg+QAZ4Nh4rA=";
+          postFetch = ''
+            sed -i 's/appearance: Appearance::Light, theme:/appearance: Appearance::Light, updates: UpdateMode::Off, theme:/' "$out"
+          '';
+          hash = "sha256-m/CrHBuxPaC3AEXkIz9HXJ+6epJTplJcMETHVjV71Lc=";
         })
       ];
   });
