@@ -61,7 +61,28 @@
         exec emacs --batch -l "$init" --eval "(suderman/org-archive-old-done 7 $dry)"
       '';
   };
+
+  # Fast-forward the Emacs checkout from GitHub, skipping any local work.
+  emacsPull = pkgs.self.mkScript {
+    name = "emacs-config-pull";
+    path = [pkgs.git];
+    text =
+      # bash
+      ''
+        cd "''${XDG_CONFIG_HOME:-$HOME/.config}/emacs" || exit 0
+        git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "Skipping: not a git work tree"; exit 0; }
+        if ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
+          echo "Skipping: the checkout has local changes"
+          exit 0
+        fi
+        branch="$(git symbolic-ref --quiet --short HEAD || true)"
+        [[ -n $branch ]] || { echo "Skipping: detached HEAD"; exit 0; }
+        git fetch --quiet origin "$branch"
+        git merge --ff-only --quiet "origin/$branch"
+      '';
+  };
 in {
+  options.programs.emacs.autoPull = lib.mkEnableOption "hourly fast-forwarding of ~/.config/emacs from its remote, skipped while it has local changes (for hosts where Emacs is not edited, such as bot)";
   options.programs.emacs.exportStyle = lib.mkEnableOption "exporting shared Emacs appearance to a synced file (enable on one desktop host only)";
   options.programs.emacs.archiveOrg = lib.mkEnableOption "nightly archiving of Org headings closed 7 or more days ago (enable on one host only, so Syncthing sees a single writer)";
 
@@ -136,6 +157,24 @@ in {
     programs.emacs.package = mkDefault emacsPackage;
 
     home.packages = lib.optional cfg.archiveOrg orgArchive;
+
+    systemd.user.services.emacs-config-pull = mkIf cfg.autoPull {
+      Unit.Description = "Fast-forward ~/.config/emacs from its remote";
+      Service = {
+        Type = "oneshot";
+        ExecStart = lib.getExe emacsPull;
+      };
+    };
+
+    systemd.user.timers.emacs-config-pull = mkIf cfg.autoPull {
+      Unit.Description = "Fast-forward ~/.config/emacs hourly";
+      Timer = {
+        OnCalendar = "hourly";
+        RandomizedDelaySec = "5min";
+        Persistent = true;
+      };
+      Install.WantedBy = ["timers.target"];
+    };
 
     systemd.user.services.org-archive = mkIf cfg.archiveOrg {
       Unit.Description = "Archive Org headings closed 7 or more days ago";

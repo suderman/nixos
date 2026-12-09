@@ -21,6 +21,14 @@
   programs.ssh.exportHosts = true;
   programs.emacs.archiveOrg = true;
 
+  # Nothing edits Emacs here, so follow its remote.
+  programs.emacs.autoPull = true;
+
+  # Only bot follows hc events for agent notices; its core adds the other
+  # hosts where agents work.
+  programs.june.notify.watch = true;
+  services.herdr.machines = ["kit" "cog" "lux"];
+
   wayland.windowManager.hyprland.lua = {
     monitors = [
       {
