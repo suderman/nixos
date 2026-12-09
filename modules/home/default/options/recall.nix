@@ -24,6 +24,14 @@ in {
       default = ".local/share/recall";
       description = "Recall data directory relative to the home directory.";
     };
+    refresh = {
+      enable = lib.mkEnableOption "a frequent Recall chat refresh for `recall waiting`";
+      interval = lib.mkOption {
+        type = lib.types.str;
+        default = "15min";
+        description = "Time between refreshes, as a systemd time span.";
+      };
+    };
     nightly = {
       enable = lib.mkEnableOption "the nightly Recall capture, replay, index and journal draft";
       author = lib.mkOption {
@@ -214,6 +222,37 @@ in {
         Timer = {
           OnCalendar = cfg.nightly.onCalendar;
           Persistent = true;
+        };
+        Install.WantedBy = ["timers.target"];
+      };
+    })
+    (lib.mkIf cfg.refresh.enable {
+      # New Slack and Google Messages plus two days of chat replays; no index or model call.
+      # It shares a lock with the nightly. Failures are left to the nightly's alert, since a
+      # brief Slack outage every 15 minutes would otherwise page.
+      systemd.user.services.recall-refresh = {
+        Unit = {
+          Description = "Recall chat refresh for recall waiting";
+          After = ["network-online.target"];
+          Wants = ["network-online.target"];
+        };
+        Service = {
+          Type = "oneshot";
+          UMask = "0077";
+          Nice = 10;
+          Environment = [
+            "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin"
+            "RECALL_HOME=${home}"
+            "RECALL_RELOCATION_MAP=${home}/relocation.json"
+          ];
+          ExecStart = "${cfg.package}/bin/recall-refresh";
+        };
+      };
+      systemd.user.timers.recall-refresh = {
+        Unit.Description = "Refresh Recall chats every ${cfg.refresh.interval}";
+        Timer = {
+          OnBootSec = "5min";
+          OnUnitInactiveSec = cfg.refresh.interval;
         };
         Install.WantedBy = ["timers.target"];
       };

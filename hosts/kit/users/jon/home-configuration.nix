@@ -79,6 +79,7 @@
     bluebubbles.enable = true;
     telegram.enable = true;
     gmessages.enable = true;
+    refresh.enable = true;
     nightly = {
       enable = true;
       author = "Jon Suderman";
