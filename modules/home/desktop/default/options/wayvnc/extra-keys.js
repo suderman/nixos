@@ -1,9 +1,11 @@
 // A permanent strip of extra keys along the bottom of noVNC, like Termux's.
-// It drives noVNC's own UI rather than the connection: Ctrl, Alt and Super
-// are noVNC's sticky toggles, Shift is one more of the same kind, and the
-// other keys go through UI.sendKey, which presses and releases the key and
-// then returns focus to the screen, or to the on-screen keyboard when open.
+// It drives noVNC's own UI: keys go through UI.sendKey, which presses and
+// releases them and returns focus to the screen, or to the on-screen keyboard
+// when it is open. Modifiers work like sticky keys: one tap holds a modifier
+// for the next key from anywhere (strip, physical or on-screen keyboard), a
+// second tap locks it, and a third releases it.
 import UI from "./app/ui.js";
+import RFB from "./core/rfb.js";
 import KeyTable from "./core/input/keysym.js";
 
 // Icons drawn on a 24-unit grid with round 2-unit strokes (extra-keys.css).
@@ -42,7 +44,6 @@ function addButton(icon, title, onPress) {
     button.addEventListener("click", () => {
         if (UI.rfb) onPress();
     });
-    bar.appendChild(button);
     return button;
 }
 
@@ -55,18 +56,42 @@ function mirror(button, sourceId) {
     update();
 }
 
-mirror(addButton("control", "Ctrl (toggle)", () => UI.toggleCtrl()),
-       "noVNC_toggle_ctrl_button");
-mirror(addButton("meta", "Alt (toggle)", () => UI.toggleAlt()),
-       "noVNC_toggle_alt_button");
-mirror(addButton("super", "Super (toggle)", () => UI.toggleWindows()),
-       "noVNC_toggle_windows_button");
+// Sticky modifiers: off, once (held for the next key) or locked.
+const modifiers = [];
+function addModifier(icon, title, keysym, code) {
+    const modifier = { keysym, code, state: "off" };
+    const show = () => {
+        modifier.button.classList.toggle("noVNC_extra_key_once", modifier.state === "once");
+        modifier.button.classList.toggle("noVNC_selected", modifier.state === "locked");
+        modifier.button.setAttribute("aria-pressed", modifier.state === "off" ? "false" : "true");
+    };
+    modifier.set = (state) => {
+        if (UI.rfb && (state === "off") !== (modifier.state === "off")) {
+            UI.sendKey(keysym, code, state !== "off");
+        }
+        modifier.state = state;
+        show();
+    };
+    modifier.button = addButton(icon, `${title} (tap: next key, again: lock)`, () => {
+        modifier.set({ off: "once", once: "locked", locked: "off" }[modifier.state]);
+    });
+    modifier.button.setAttribute("aria-pressed", "false");
+    modifiers.push(modifier);
+    return modifier.button;
+}
 
-const shift = addButton("shift", "Shift (toggle)", () => {
-    const down = !shift.classList.contains("noVNC_selected");
-    UI.sendKey(KeyTable.XK_Shift_L, "ShiftLeft", down);
-    shift.classList.toggle("noVNC_selected", down);
-});
+// Release one-shot modifiers after the next key other than a modifier, from
+// any source: every key reaches the server through RFB.sendKey.
+const isModifier = (keysym) => (keysym >= 0xffe1 && keysym <= 0xffee) || keysym === 0xfe03;
+const sendKey = RFB.prototype.sendKey;
+RFB.prototype.sendKey = function (keysym, code, down) {
+    sendKey.call(this, keysym, code, down);
+    if (down === false && keysym && !isModifier(keysym)) {
+        for (const modifier of modifiers) {
+            if (modifier.state === "once") modifier.set("off");
+        }
+    }
+};
 
 // Switch noVNC's own scaling mode setting between local scaling and none,
 // through its change handlers, so the settings panel and saved setting agree.
@@ -77,36 +102,42 @@ const scale = addButton("scale", "Local scaling (toggle)", () => {
 });
 const showScale = () => scale.classList.toggle("noVNC_selected", resize.value === "scale");
 resize.addEventListener("change", showScale);
-new MutationObserver(showScale).observe(document.documentElement, { attributeFilter: ["class"] });
 
-for (const [icon, title, keysym, code] of [
-    ["left", "Left", KeyTable.XK_Left, "ArrowLeft"],
-    ["right", "Right", KeyTable.XK_Right, "ArrowRight"],
-    ["up", "Up", KeyTable.XK_Up, "ArrowUp"],
-    ["down", "Down", KeyTable.XK_Down, "ArrowDown"],
-    ["return", "Return", KeyTable.XK_Return, "Enter"],
-    ["space", "Space", KeyTable.XK_space, "Space"],
-    ["tab", "Tab", KeyTable.XK_Tab, "Tab"],
-    ["escape", "Esc", KeyTable.XK_Escape, "Escape"],
-]) {
+const key = (icon, title, keysym, code) =>
     addButton(icon, title, () => UI.sendKey(keysym, code));
-}
 
 // noVNC's on-screen keyboard, shown only where noVNC offers it (touch).
 const keyboard = addButton("keyboard", "Show keyboard", () => UI.toggleVirtualKeyboard());
 keyboard.id = "noVNC_extra_keys_keyboard";
 mirror(keyboard, "noVNC_keyboard_button");
 
+bar.append(
+    scale,
+    addModifier("super", "Super", KeyTable.XK_Super_L, "MetaLeft"),
+    addModifier("control", "Ctrl", KeyTable.XK_Control_L, "ControlLeft"),
+    addModifier("meta", "Alt", KeyTable.XK_Alt_L, "AltLeft"),
+    addModifier("shift", "Shift", KeyTable.XK_Shift_L, "ShiftLeft"),
+    key("left", "Left", KeyTable.XK_Left, "ArrowLeft"),
+    key("right", "Right", KeyTable.XK_Right, "ArrowRight"),
+    key("up", "Up", KeyTable.XK_Up, "ArrowUp"),
+    key("down", "Down", KeyTable.XK_Down, "ArrowDown"),
+    key("space", "Space", KeyTable.XK_space, "Space"),
+    key("tab", "Tab", KeyTable.XK_Tab, "Tab"),
+    key("escape", "Esc", KeyTable.XK_Escape, "Escape"),
+    keyboard,
+    key("return", "Return", KeyTable.XK_Return, "Enter"),
+);
+
 // Taps must not move focus: that would close the on-screen keyboard and stop
 // the screen from taking the next physical key.
 bar.addEventListener("mousedown", (event) => event.preventDefault());
 
-// The server keeps a key held after the client goes, so let go of every
-// toggled modifier before a deliberate disconnect or leaving the page. After
-// an unplanned drop the toggles stay lit, as in plain noVNC, and tapping one
-// after reconnecting releases it.
+// The server keeps a key held after the client goes, so let go of every held
+// modifier, the strip's and noVNC's own Ctrl, Alt and Windows toggles, before
+// a deliberate disconnect or leaving the page.
 function releaseModifiers() {
     if (!UI.rfb) return;
+    for (const modifier of modifiers) modifier.set("off");
     for (const [id, toggle] of [
         ["noVNC_toggle_ctrl_button", () => UI.toggleCtrl()],
         ["noVNC_toggle_alt_button", () => UI.toggleAlt()],
@@ -114,15 +145,27 @@ function releaseModifiers() {
     ]) {
         if (document.getElementById(id).classList.contains("noVNC_selected")) toggle();
     }
-    if (shift.classList.contains("noVNC_selected")) {
-        UI.sendKey(KeyTable.XK_Shift_L, "ShiftLeft", false);
-        shift.classList.remove("noVNC_selected");
-    }
 }
 // Capture on the document runs before noVNC's own disconnect handler.
 document.addEventListener("click", (event) => {
     if (event.target.closest("#noVNC_disconnect_button")) releaseModifiers();
 }, true);
 window.addEventListener("pagehide", releaseModifiers);
+
+// Each connection starts with the strip's modifiers released, also on the
+// server, in case an unplanned drop left one held.
+let connected = false;
+new MutationObserver(() => {
+    const now = document.documentElement.classList.contains("noVNC_connected");
+    if (now && !connected) {
+        for (const modifier of modifiers) {
+            UI.rfb.sendKey(modifier.keysym, modifier.code, false);
+            modifier.state = "off";
+            modifier.set("off"); // redraw only: it is off already
+        }
+        showScale();
+    }
+    connected = now;
+}).observe(document.documentElement, { attributeFilter: ["class"] });
 
 document.body.appendChild(bar);

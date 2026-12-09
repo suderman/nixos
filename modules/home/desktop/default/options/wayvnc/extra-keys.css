@@ -1,6 +1,10 @@
 /* The extra-keys strip (extra-keys.js): one row along the bottom while
    connected, taking its own space so the remote screen is never under it. */
 :root {
+    /* The default face of Jon's Emacs theme (suderman-dark), which his
+       Emacs tool bar uses. */
+    --extra-keys-background: #1e1e2e;
+    --extra-keys-foreground: #cdd6f4;
     --extra-keys-height: 40px;
     --extra-keys-inset: env(safe-area-inset-bottom, 0px);
 }
@@ -32,7 +36,7 @@
     height: calc(var(--extra-keys-height) + var(--extra-keys-inset));
     padding: 4px max(4px, env(safe-area-inset-right, 0px))
         calc(4px + var(--extra-keys-inset)) max(4px, env(safe-area-inset-left, 0px));
-    background-color: var(--novnc-darkgrey);
+    background-color: var(--extra-keys-background);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -51,10 +55,10 @@
     height: 100%;
     margin: 0;
     padding: 0 6px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: none;
     border-radius: 6px;
     background-color: transparent;
-    color: white;
+    color: var(--extra-keys-foreground);
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -73,12 +77,19 @@
 }
 
 .noVNC_extra_key:active {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(205, 214, 244, 0.2);
+}
+
+/* Light on dark, as in Jon's Emacs tool bar: a ring for a modifier held for
+   the next key, and a filled tile with the icon cut out of it for one that is
+   locked or a toggle that is on. */
+.noVNC_extra_key.noVNC_extra_key_once {
+    box-shadow: inset 0 0 0 2px var(--extra-keys-foreground);
 }
 
 .noVNC_extra_key.noVNC_selected {
-    border-color: var(--novnc-lightblue);
-    background-color: var(--novnc-blue);
+    background-color: var(--extra-keys-foreground);
+    color: var(--extra-keys-background);
 }
 
 /* noVNC offers its on-screen keyboard to touch devices only. */
