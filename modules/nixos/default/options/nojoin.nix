@@ -45,8 +45,6 @@
         image: ${pin.redisImage}
         volumes: !override
           - ${cfg.dataDir}/redis:/data
-      socket-proxy:
-        image: ${pin.socketProxyImage}
       api:
         image: ${pin.apiImage}
         volumes: !override
@@ -89,10 +87,8 @@
         image: ${pin.nginxImage}
         volumes: !override
           - ${source}/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-          - ${cfg.dataDir}/nginx:/etc/nginx/certs
-          # nginx.conf includes these from the certs directory since 3.0.0.
-          - ${source}/nginx/access-log.conf:/etc/nginx/certs/access-log.conf:ro
-          - ${source}/nginx/hsts.conf:/etc/nginx/certs/hsts.conf:ro
+          - ${source}/nginx:/etc/nginx/certs:ro
+          - ${cfg.dataDir}/data/tls:/etc/nginx/tls:ro
           - ${source}/docker/init-ssl.sh:/docker-entrypoint.d/99-init-ssl.sh:ro
     volumes: !override {}
   '';
@@ -248,8 +244,14 @@ in {
       {
         target = "${cfg.dataDir}/data";
         mode = "0750";
-        user = "1000";
-        group = "1000";
+        user = "10001";
+        group = "10001";
+      }
+      {
+        target = "${cfg.dataDir}/data/tls";
+        mode = "0700";
+        user = "10001";
+        group = "10001";
       }
       {
         target = "${cfg.dataDir}/postgres";
@@ -259,16 +261,14 @@ in {
       {
         target = "${cfg.dataDir}/redis";
         mode = "0700";
-      }
-      {
-        target = "${cfg.dataDir}/nginx";
-        mode = "0700";
+        user = "999";
+        group = "1000";
       }
       {
         target = cfg.cacheDir;
         mode = "0750";
-        user = "1000";
-        group = "1000";
+        user = "10001";
+        group = "10001";
       }
     ];
 
@@ -319,7 +319,7 @@ in {
       path = [pkgs.jq];
       preStart =
         ''
-          ${pkgs.coreutils}/bin/install -d -m 0750 -o 1000 -g 1000 ${lib.escapeShellArg cfg.cacheDir}
+          ${pkgs.coreutils}/bin/install -d -m 0750 -o 10001 -g 10001 ${lib.escapeShellArg cfg.cacheDir}
         ''
         + lib.optionalString (cfg.settings != {}) ''
           # Nojoin has no environment overrides for model choices.
@@ -331,7 +331,7 @@ in {
           else
             cp ${settingsFile} "$tmp"
           fi
-          chown 1000:1000 "$tmp"
+          chown 10001:10001 "$tmp"
           chmod 0600 "$tmp"
           mv -fT "$tmp" "$config_file"
         '';
