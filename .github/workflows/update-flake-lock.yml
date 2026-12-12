@@ -2,8 +2,9 @@ name: Update flake.lock
 
 on:
   schedule:
-    # Daily at 16:17 MDT (UTC-6), 15:17 MST. Scheduled runs start up to
-    # about 7 hours late. Kit pulls and builds for Attic at 02:00, and hosts
+    # Fallback only, 16:17 UTC-6: bot dispatches this workflow at 00:30
+    # UTC-6 (services.nixos-lock-dispatch). Scheduled runs have started up to
+    # 13.5 hours late. Kit pulls and builds for Attic at 02:00, and hosts
     # auto-upgrade from GitHub at 04:00.
     - cron: '17 22 * * *'
   workflow_dispatch:
@@ -51,7 +52,7 @@ jobs:
 
           # Emacs takes pins as an input.
           { update pins update-pins.yml; update emacs update-flake-lock.yml; } &
-          if [[ "$(TZ=America/Edmonton date +%u)" == 7 ]]; then
+          if [[ "$(date -u -d '-6 hours' +%u)" == 7 ]]; then
             update neovim update-flake-lock.yml &
           fi
           wait
@@ -85,10 +86,11 @@ jobs:
 
       - name: Commit and push if flake.lock changed
         run: |
-          # Kit has already built for this night's host upgrades.
-          case "$(TZ=America/Edmonton date +%H)" in
+          # Kit has already built for this night's host upgrades. All times
+          # are UTC-6, computed here so the runner's tzdata does not matter.
+          case "$(date -u -d '-6 hours' +%H)" in
             02 | 03 | 04)
-              echo "::warning::Not pushing between 02:00 and 05:00 Edmonton time"
+              echo "::warning::Not pushing between 02:00 and 05:00 UTC-6"
               exit 0
               ;;
           esac

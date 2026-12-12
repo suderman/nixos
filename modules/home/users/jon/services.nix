@@ -1,9 +1,14 @@
 {
+  config,
   lib,
   pkgs,
   ...
 }: {
-  systemd.user.timers.nixos-repo-sync = {
+  # GitHub starts scheduled workflows hours late; a dispatched run starts at once.
+  options.services.nixos-lock-dispatch.enable =
+    lib.mkEnableOption "a nightly dispatch of the nixos repository's flake.lock workflow";
+
+  config.systemd.user.timers.nixos-repo-sync = {
     Unit.Description = "Best-effort sync of /etc/nixos";
     Timer = {
       OnCalendar = "03:15";
@@ -13,7 +18,7 @@
     Install.WantedBy = ["timers.target"];
   };
 
-  systemd.user.services.nixos-repo-sync = {
+  config.systemd.user.services.nixos-repo-sync = {
     Unit.Description = "Best-effort sync of /etc/nixos";
     Service = {
       Type = "oneshot";
@@ -46,6 +51,41 @@
           git fetch --quiet origin "$branch"
           git pull --ff-only --quiet origin "$branch"
         '';
+      });
+    };
+  };
+
+  # Starts the run before kit's 02:00 Attic build and the workflow's 02:00 to
+  # 05:00 push block. GitHub's own schedule stays as the fallback.
+  config.systemd.user.timers.nixos-lock-dispatch = lib.mkIf config.services.nixos-lock-dispatch.enable {
+    Unit.Description = "Start the nixos flake.lock workflow nightly";
+    Timer = {
+      OnCalendar = "00:30";
+      Persistent = true;
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
+  config.systemd.user.services.nixos-lock-dispatch = lib.mkIf config.services.nixos-lock-dispatch.enable {
+    Unit = {
+      Description = "Start the nixos flake.lock workflow";
+      Wants = ["gh-token-config.service"];
+      After = ["gh-token-config.service"];
+      StartLimitIntervalSec = "2h";
+      StartLimitBurst = 4;
+    };
+    Service = {
+      Type = "oneshot";
+      Restart = "on-failure";
+      RestartSec = "15min";
+      ExecStart = lib.getExe (pkgs.self.mkScript {
+        name = "nixos-lock-dispatch";
+        path = [pkgs.gh];
+        text =
+          # bash
+          ''
+            gh workflow run update-flake-lock.yml -R suderman/nixos
+          '';
       });
     };
   };

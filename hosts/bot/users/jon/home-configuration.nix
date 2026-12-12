@@ -21,6 +21,9 @@
   programs.ssh.exportHosts = true;
   programs.emacs.archiveOrg = true;
 
+  # Always on, so bot starts the nightly flake.lock workflow for every host.
+  services.nixos-lock-dispatch.enable = true;
+
   # Nothing edits Emacs here, so follow its remote.
   programs.emacs.autoPull = true;
 
