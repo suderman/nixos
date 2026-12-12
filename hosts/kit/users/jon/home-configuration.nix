@@ -57,6 +57,13 @@
   programs.dolphin-emu.enable = true;
   programs.prismlauncher.enable = true;
 
+  # Game development
+  programs.blender = {
+    enable = true;
+    package = pkgs.pkgsCuda.blender; # Cycles on CUDA/OptiX, from cache.nixos-cuda.org
+  };
+  programs.godot.enable = true;
+
   # Music
   services.mpd.enable = true; # music daemon
   programs.ncmpcpp.enable = true; # old client
