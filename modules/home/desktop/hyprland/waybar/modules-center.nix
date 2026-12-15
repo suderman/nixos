@@ -21,7 +21,7 @@
     };
 
     "custom/screencast" = {
-      on-click = "printscreen video";
+      on-click = "printscreen stop";
       signal = 8;
       return-type = "json";
       exec = pkgs.self.mkScript {

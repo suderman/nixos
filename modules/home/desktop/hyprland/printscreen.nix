@@ -81,16 +81,26 @@
           notify-send 'Screenshot' "$output" -i "${dir.icons}/camera.svg"
         }
 
+        # Stop capture, never start one
+        printscreen_stop() {
+          if [[ "$(printscreen_status)" == "video" ]]; then
+            pkill --signal SIGINT wf-recorder || true
+            # Only the first stop gets the file and waits for the encoder to finish
+            mv ${dir.cache}/recorder ${dir.cache}/recorder.stopping 2>/dev/null || return 0
+            notify-send 'Finishing recording…' -i "${dir.icons}/camera.svg"
+            while pgrep wf-recorder >/dev/null; do sleep 0.1; done
+            wl-copy<${dir.cache}/recorder.stopping
+            rm -f ${dir.cache}/recorder.stopping
+            notify-send 'Ended capture' "$(wl-paste)"  -i "${dir.icons}/camera.svg"
+          fi
+          pkill -RTMIN+8 waybar # toggle indicator
+        }
+
         printscreen_video() {
 
           # Toggle capture off (if recording)
           if [[ "$(printscreen_status)" == "video" ]]; then
-            pkill --signal SIGINT wf-recorder
-            while pgrep wf-recorder >/dev/null; do sleep 0.1; done
-            wl-copy<${dir.cache}/recorder
-            rm -f ${dir.cache}/recorder
-            notify-send 'Ended capture' "$(wl-paste)"  -i "${dir.icons}/camera.svg"
-            pkill -RTMIN+8 waybar # toggle indicator
+            printscreen_stop
 
           # Toggle capture on
           else
@@ -129,6 +139,9 @@
           video | v)
             printscreen_video
             ;;
+          stop)
+            printscreen_stop
+            ;;
           text | qr)
             printscreen_read "$1"
             ;;
@@ -141,6 +154,7 @@
             echo "  color"
             echo "  image"
             echo "  video"
+            echo "  stop (recording)"
             echo "  text (English OCR)"
             echo "  qr (private clipboard)"
             echo "  status"

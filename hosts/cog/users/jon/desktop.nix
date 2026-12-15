@@ -25,7 +25,7 @@
     framerate = 20;
     codec = "libsvtav1";
     params = {
-      preset = 5;
+      preset = 10; # 5 encodes slower than real time here
       crf = 45;
     };
   };
