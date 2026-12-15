@@ -3,9 +3,9 @@ name: Update flake.lock
 on:
   schedule:
     # Fallback only, 16:17 UTC-6: bot dispatches this workflow at 00:30
-    # UTC-6 (services.nixos-lock-dispatch). Scheduled runs have started up to
-    # 13.5 hours late. Kit pulls and builds for Attic at 02:00, and hosts
-    # auto-upgrade from GitHub at 04:00.
+    # UTC-6 (services.nixos-lock-dispatch), and this run does nothing when that
+    # one succeeded. Scheduled runs have started up to 18 hours late. Kit builds
+    # for Attic at 02:00, and hosts auto-upgrade from GitHub at 04:00.
     - cron: '17 22 * * *'
   workflow_dispatch:
 
@@ -16,7 +16,32 @@ concurrency:
   group: update-flake-lock
 
 jobs:
+  # A second update during the day leaves hosts with a lock Attic has not built.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - name: Look for a successful dispatched run in the last 24 hours
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          needed=true
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            since="$(date -u -d '-24 hours' +%FT%TZ)"
+            last="$(gh run list -R "$GITHUB_REPOSITORY" -w update-flake-lock.yml \
+              -e workflow_dispatch -s success -L 1 --json createdAt --jq '.[0].createdAt // ""')"
+            [[ "$last" > "$since" ]] && needed=false
+            echo "Last successful dispatched run: ${last:-none}"
+          fi
+          echo "needed=$needed" | tee -a "$GITHUB_OUTPUT"
+
   update-flake-lock:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 

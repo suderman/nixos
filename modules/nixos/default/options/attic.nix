@@ -102,7 +102,13 @@ in {
       };
     };
 
-    systemd.services.atticd.serviceConfig.DynamicUser = mkForce false;
+    systemd.services.atticd.serviceConfig = {
+      DynamicUser = mkForce false;
+      # Without statistics, SQLite looks up each uploaded chunk through the
+      # state index and scans every chunk, so large uploads time out.
+      # <https://github.com/zhaofengli/attic/issues/377>
+      ExecStartPre = "-${getExe pkgs.sqlite} ${cfg.dataDir}/server.db 'PRAGMA analysis_limit=1000; ANALYZE;'";
+    };
 
     system.activationScripts.atticdToken = mkBefore ''
       install -d -m 0700 ${cfg.dataDir}

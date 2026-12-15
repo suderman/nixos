@@ -50,32 +50,35 @@ in {
 
     (lib.mkIf cfg.enable {
       systemd.user.services.attic-cache = {
-        Unit = {
-          Description = "Build host closures and push them to Attic";
-          # Pull main first; hosts upgrade from github:suderman/nixos, not this checkout.
-          Wants = ["nixos-repo-sync.service"];
-          After = ["nixos-repo-sync.service"];
-        };
+        Unit.Description = "Build host closures and push them to Attic";
         Service = {
           Type = "oneshot";
           WorkingDirectory = "/etc/nixos";
           ExecStart = lib.getExe (pkgs.self.mkScript {
             name = "attic-cache";
-            path = [pkgs.git pkgs.self.nixos];
+            path = [pkgs.curl pkgs.git pkgs.self.nixos];
             text =
               # bash
               ''
-                # Build only what hosts will fetch: a clean checkout at origin/main.
-                if ! git diff --quiet HEAD; then
-                  echo "Skipping attic-cache: /etc/nixos has uncommitted changes"
-                  exit 0
-                fi
+                src="$(mktemp -d)"
+                problem="It stopped early."
+                finish() {
+                  local status=$?
+                  cd / && rm -rf "$src"
+                  if [[ $status -ne 0 ]]; then
+                    curl --fail --silent --show-error --max-time 20 --output /dev/null \
+                      --header "Title: Attic build failed" \
+                      --data "$problem Check journalctl --user -u attic-cache on ${osConfig.networking.hostName}." \
+                      https://ntfy.hub/herdr || true
+                  fi
+                }
+                trap finish EXIT
 
+                # Build what hosts will fetch, origin/main, whatever state /etc/nixos is in.
                 git fetch --quiet origin main
-                if [[ $(git rev-parse HEAD) != $(git rev-parse origin/main) ]]; then
-                  echo "Skipping attic-cache: /etc/nixos HEAD is not origin/main"
-                  exit 0
-                fi
+                git clone --quiet --shared --no-checkout . "$src"
+                git -C "$src" checkout --quiet --detach "$(git rev-parse origin/main)"
+                cd "$src"
 
                 # One call per host, since nixos cache stops at its first failure.
                 failed=()
@@ -84,6 +87,7 @@ in {
                 done
 
                 if [[ ''${#failed[@]} -gt 0 ]]; then
+                  problem="Failed hosts: ''${failed[*]}."
                   echo "attic-cache: failed hosts: ''${failed[*]}" >&2
                   exit 1
                 fi
