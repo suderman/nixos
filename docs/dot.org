@@ -811,7 +811,7 @@ provider disk-growth procedure. Preserve a verified external recovery ISO route.
 
 ** Local validation
 
-[[file:../tests/dot/][=tests/dot/=]] rehearses this route in a VM, separate from the
+[[file:../hosts/dot/test/][=hosts/dot/test/=]] rehearses this route in a VM, separate from the
 production host configuration. =vm-fixture.nix= uses public dummy
 keys/password/ciphertext, never production private identity. =test-vm.sh= builds
 that fixture with the checkout's lockfile; =test-vm.py= installs it into a
@@ -825,7 +825,7 @@ removed even on failure. Dummy fixture credentials may be in the Nix store;
 production credentials may not.
 
 #+begin_src sh
-nix develop --command bash tests/dot/test-vm.sh
+nix develop --command bash hosts/dot/test/test-vm.sh
 #+end_src
 
 =DOT_TEST_SCHEME= selects the derivation scheme the fixture derives its identities with (default 2, the only one =derive= implements; see [[file:../secrets/README.md][secrets/README.md]]). The fixture opens SSH on the VM's =eth0=, because Dot itself accepts SSH only over Tailscale.

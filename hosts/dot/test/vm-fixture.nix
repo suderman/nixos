@@ -12,8 +12,8 @@
     # Exercise the normal checkout hook without fetching GitHub in the VM.
     git init --quiet "$out/agents"
     cp ${./root.hex} "$out/root.hex"
-    cp ${../../secrets/default.nix} "$out/secrets/default.nix"
-    cp ${../../zones/ca.crt} "$out/zones/ca.crt"
+    cp ${../../../secrets/default.nix} "$out/secrets/default.nix"
+    cp ${../../../zones/ca.crt} "$out/zones/ca.crt"
     # Every public file the scheme names, and the private files beside them.
     # host is the one private item a host needs before agenix: its age identity.
     derive files ${toString scheme} host | while read -r name slot; do
