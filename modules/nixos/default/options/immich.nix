@@ -30,10 +30,15 @@
   containerService = {
     requires = ["immich.service"];
 
+    # A new image is pulled at start. Keep retrying until DNS answers after a
+    # boot instead of hitting the start limit within a second.
+    unitConfig.StartLimitIntervalSec = 0;
+
     # Container will not stop gracefully, so kill it
     serviceConfig = {
       KillSignal = "SIGKILL";
       SuccessExitStatus = "0 SIGKILL";
+      RestartSec = "10s";
     };
   };
 in {
