@@ -12,8 +12,8 @@
   cfg = config.services.immich;
   pin = flake.inputs.pins.default.containers.immich;
 
-  inherit (lib) concatMapStrings mkEnableOption mkIf mkOption optional types;
-  inherit (config.services.traefik.lib) mkAlias mkLabels;
+  inherit (lib) concatMapStrings mkEnableOption mkIf mkOption optional optionals types;
+  inherit (config.services.traefik.lib) mkLabels;
 
   # Shared environment across Immich services
   environment = {
@@ -55,12 +55,12 @@ in {
 
     name = mkOption {
       type = types.str;
-      default = "immich-server";
+      default = "immich";
     };
 
     alias = mkOption {
-      type = types.anything;
-      default = null;
+      type = with types; nullOr str;
+      default = null; # Additional hostName for the Immich server
     };
 
     dataDir = mkOption {
@@ -234,6 +234,9 @@ in {
       # Traefik labels
       extraOptions =
         mkLabels [cfg.name 2283]
+        # Route the alias straight to the container. mkAlias rewrites the Host
+        # header, and Immich v4 rejects websockets when Host and Origin differ.
+        ++ optionals (cfg.alias != null) (mkLabels [cfg.alias 2283])
         # Networking for docker containers
         ++ [
           "--network=immich"
@@ -243,10 +246,7 @@ in {
     };
 
     # Enable reverse proxy
-    services.traefik = {
-      enable = true;
-      proxy = mkAlias cfg.name cfg.alias;
-    };
+    services.traefik.enable = true;
 
     # Machine learning
     virtualisation.oci-containers.containers.immich-machine-learning = {

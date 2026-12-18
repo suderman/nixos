@@ -106,6 +106,7 @@
     enable = true;
     photosDir = "/data/photos/immich";
     externalDir = "/data/photos/collections";
+    # Let's Encrypt name, for clients that do not trust the custom CA
     alias = "immich.suderman.org";
   };
 
