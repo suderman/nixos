@@ -22,8 +22,12 @@
     DB_URL = "postgresql://immich@/immich?host=/run/postgresql";
     IMMICH_MEDIA_LOCATION = "/usr/src/app/upload";
     REDIS_SOCKET = "/run/redis-immich/redis.sock";
-    REVERSE_GEOCODING_DUMP_DIRECTORY = "/usr/src/app/geocoding";
   };
+
+  # Ephemeral server data that can be re-downloaded, such as reverse
+  # geocoding data in a later v4 release. Fast local storage, no backups.
+  cacheDir = "/var/cache/immich";
+
   port = 3333; # machine learning port
 
   # Containers are started by immich.service, which runs first
@@ -117,15 +121,16 @@ in {
         group = config.ids.gids.immich;
       }
       {
-        target = "${cfg.dataDir}/geocoding";
+        target = cacheDir;
         mode = 775;
         user = config.ids.uids.immich;
         group = config.ids.gids.immich;
       }
     ];
 
-    # Persist photos
+    # Persist photos, and keep the cache without backing it up
     persist.storage.directories = [cfg.dataDir];
+    persist.scratch.directories = [cacheDir];
 
     # Enable redis
     services.redis.servers.immich = {
@@ -185,9 +190,9 @@ in {
       in {
         description = "Set up Immich network";
         wantedBy = ["multi-user.target"];
-        after = ["docker.service" "postgresql.target"]; # run this after db
+        after = ["docker.service" "postgresql.target" "redis-immich.service"]; # run this after db and redis
         before = containers; # run this before the rest
-        wants = ["postgresql.target"] ++ containers;
+        wants = ["postgresql.target" "redis-immich.service"] ++ containers;
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = "yes";
@@ -220,7 +225,7 @@ in {
         [
           "/run/postgresql:/run/postgresql"
           "/run/redis-immich:/run/redis-immich"
-          "${cfg.dataDir}/geocoding:/usr/src/app/geocoding"
+          "${cacheDir}:/cache"
           "${cfg.dataDir}:/usr/src/app/upload"
         ]
         ++ optional (cfg.photosDir != null) "${cfg.photosDir}:/usr/src/app/upload/library"

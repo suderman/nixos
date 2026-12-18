@@ -1843,11 +1843,11 @@
         "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
-        "lastModified": 1797575674,
-        "narHash": "sha256-JFDaUN5gX/jzHZmJj+WtAcHXDdb//0yrP74OGIZE4hI=",
+        "lastModified": 1797607578,
+        "narHash": "sha256-veAnzVAXIf++PjkC2TrRVorTjeo2B2qOGyrihnJotFc=",
         "owner": "suderman",
         "repo": "pins",
-        "rev": "1aa4198ceb63797a037da17a4ad2d84c5fa9c16f",
+        "rev": "c50bfdcdb8addd998e1746e1effa3a5dd8ab36d7",
         "type": "github"
       },
       "original": {
