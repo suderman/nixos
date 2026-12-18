@@ -8,7 +8,7 @@ Traefik, and a custom CA kept in agenix give internal services trusted HTTPS at
 URLs like `https://jellyfin.lux`, `https://hass.hub`, and `https://git.bot`,
 from home or anywhere on the tailnet.
 
-![The NixOS fleet in the snow, with the unlit bot mini PC at the right and a cloud for the VPS.](docs/images/fleet-in-the-snow-with-bot.webp)
+![The NixOS fleet in the snow, with the unlit bot mini PC at the right and a cloud for the VPS.](https://suderman.github.io/assets/nixos/fleet-in-the-snow-with-bot.webp)
 
 ## The fleet
 

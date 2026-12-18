@@ -3,7 +3,7 @@
 <table>
   <tr>
     <td>
-      <img alt="bot, a Dell OptiPlex 5080 Micro mini PC" width="200" src="../../docs/images/bot.png" />
+      <img alt="bot, a Dell OptiPlex 5080 Micro mini PC" width="200" src="https://suderman.github.io/assets/nixos/hosts/bot.png" />
     </td>
   <td>
     <ul>
