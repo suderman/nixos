@@ -1,12 +1,11 @@
 # programs.health-records.enable = true;
 #
 # Every morning after Lose It's 8:00 AM daily report: file the report from mail, pull
-# the past week from Garmin Connect, check the Lose It sign-in, and rebuild
-# ~/org/health. The scripts live in the private health repository checkout. The
-# Garmin pull and the Lose It check open background tabs in the signed-in
-# chromium-agent, which also keeps both sessions in use. They never sign in: when
-# a site wants a sign-in, ntfy says so, and again every third morning until a run
-# succeeds; any other failure is reported on each run.
+# the past week from Garmin Connect, and rebuild ~/org/health. The scripts live in
+# the private health repository checkout. The Garmin pull opens a background tab in
+# the signed-in chromium-agent, which also keeps the session in use. It never signs
+# in: when Garmin wants a sign-in, ntfy says so, and again every third morning until
+# a run succeeds; any other failure is reported on each run.
 {
   config,
   lib,
@@ -85,7 +84,6 @@ in {
 
               "$health" fetch || failed=1
               browser connect.garmin.com garmin
-              browser loseit.com check
               "$health" build || failed=1
 
               if [ "$failed" = 1 ]; then
