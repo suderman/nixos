@@ -16,7 +16,6 @@
   };
 
   home.packages = with pkgs; [
-    lapce # text editor
     neovide # text editor
     qalculate-gtk # calculator
   ];

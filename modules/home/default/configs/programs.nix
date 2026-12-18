@@ -19,8 +19,6 @@
     pkgs.killall # kill by process name
     pkgs.lame # mp3 codec
     pkgs.lazydocker # docker tui
-    pkgs.lf # yazi/ranger alternative in go
-    pkgs.lsd # ls alternative
     pkgs.mosh # ssh despite bad networks
     pkgs.nano # text editor
     pkgs.ncdu # recover available disk space
@@ -56,7 +54,6 @@
   programs.lsd.enable = lib.mkDefault true;
   programs.micro.enable = lib.mkDefault true; # easy text editor
   programs.neovim.enable = lib.mkDefault false; # using personal neovim flake instead
-  programs.nnn.enable = lib.mkDefault true;
   programs.ripgrep-all.enable = lib.mkDefault true; # rga
   programs.ripgrep.enable = lib.mkDefault true; # rg
   programs.starship.enable = lib.mkDefault true; # shell
