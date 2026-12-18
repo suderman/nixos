@@ -20,6 +20,9 @@
   programs.emacs.exportStyle = true;
   programs.ssh.exportHosts = true;
   programs.emacs.archiveOrg = true;
+  # Then keep each archive.org to the current month (older months move to
+  # archive/YYYY-MM.org) and empty trash.org entries after 30 days.
+  programs.june.archives.enable = true;
 
   # Always on, so bot starts the nightly flake.lock workflow for every host.
   services.nixos-lock-dispatch.enable = true;
