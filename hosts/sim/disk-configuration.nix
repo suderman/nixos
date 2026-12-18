@@ -1,10 +1,10 @@
 {disks ? [], ...}: let
   # Named disk devices
   dev = {
-    ssd1 = "virtio-1"; # hosts/sim/disk1.img
-    ssd2 = "virtio-2"; # hosts/sim/disk2.img
-    hdd1 = "virtio-3"; # hosts/sim/disk3.img
-    hdd2 = "virtio-4"; # hosts/sim/disk4.img
+    ssd1 = "virtio-1"; # ~/.local/share/nixos-sim/disk1.img
+    ssd2 = "virtio-2"; # ~/.local/share/nixos-sim/disk2.img
+    hdd1 = "virtio-3"; # ~/.local/share/nixos-sim/disk3.img
+    hdd2 = "virtio-4"; # ~/.local/share/nixos-sim/disk4.img
   };
 
   # Create named disk attr if name found in disks list OR if disks is empty list

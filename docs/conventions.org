@@ -225,4 +225,4 @@ not authorize activation. Another host is deployed as =nixos d= does it: build
 here, =nix copy --no-check-sigs --to ssh-ng://<host>=, then
 =ssh <host> sudo -n nixos-rebuild switch --no-reexec --store-path <path>=. Only
 =nixos-rebuild= is passwordless, so =--target-host= needs a password.
-=nixos sim up|rebuild|ssh= manages simulation disks under =hosts/sim/disk{1..4}.img= and derives its local SSH host identity.
+=nixos sim up|rebuild|ssh= manages simulation disks under =~/.local/share/nixos-sim/disk{1..4}.img= and derives its local SSH host identity.

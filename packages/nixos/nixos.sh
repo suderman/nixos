@@ -1100,10 +1100,13 @@ nixos_sim() {
   # Set path to ssh private key in env variable
   export NIX_SSHOPTS="-p 2222 -i $key"
 
-  [[ -e hosts/sim/disk1.img ]] || nix run nixpkgs#qemu-img create -f qcow2 hosts/sim/disk1.img 100G
-  [[ -e hosts/sim/disk2.img ]] || nix run nixpkgs#qemu-img create -f qcow2 hosts/sim/disk2.img 100G
-  [[ -e hosts/sim/disk3.img ]] || nix run nixpkgs#qemu-img create -f qcow2 hosts/sim/disk3.img 100G
-  [[ -e hosts/sim/disk4.img ]] || nix run nixpkgs#qemu-img create -f qcow2 hosts/sim/disk4.img 100G
+  # Keep disposable VM disks out of the repo (and its snapshots and backups)
+  local sim_disks="${XDG_DATA_HOME:-$HOME/.local/share}/nixos-sim"
+  mkdir -p "$sim_disks"
+  local n
+  for n in 1 2 3 4; do
+    [[ -e $sim_disks/disk$n.img ]] || nix run nixpkgs#qemu-img create -f qcow2 "$sim_disks/disk$n.img" 100G
+  done
 
   echo iiiiiii
   case "${1:-help}" in
@@ -1142,13 +1145,13 @@ nixos_sim_up() {
     -device virtio-tablet-pci \
     -nic user,hostfwd=tcp::2222-:22,hostfwd=tcp::12345-:12345,hostfwd=tcp::4443-:443 \
     -device virtio-blk-pci,drive=disk1,serial=1 \
-    -drive file=hosts/sim/disk1.img,format=qcow2,if=none,id=disk1 \
+    -drive "file=$sim_disks/disk1.img,format=qcow2,if=none,id=disk1" \
     -device virtio-blk-pci,drive=disk2,serial=2 \
-    -drive file=hosts/sim/disk2.img,format=qcow2,if=none,id=disk2 \
+    -drive "file=$sim_disks/disk2.img,format=qcow2,if=none,id=disk2" \
     -device virtio-blk-pci,drive=disk3,serial=3 \
-    -drive file=hosts/sim/disk3.img,format=qcow2,if=none,id=disk3 \
+    -drive "file=$sim_disks/disk3.img,format=qcow2,if=none,id=disk3" \
     -device virtio-blk-pci,drive=disk4,serial=4 \
-    -drive file=hosts/sim/disk4.img,format=qcow2,if=none,id=disk4 \
+    -drive "file=$sim_disks/disk4.img,format=qcow2,if=none,id=disk4" \
     "${boot[@]}"
 
 }
