@@ -60,16 +60,6 @@ in {
 
     # Postgres database configuration
     services.postgresql.enable = true;
-    # services.postgresql = {
-    #   enable = true;
-    #   ensureUsers = [
-    #     {
-    #       name = "forgejo";
-    #       ensureDBOwnership = true;
-    #     }
-    #   ];
-    #   ensureDatabases = ["forgejo"];
-    # };
 
     # Allow forgejo user to read password file
     users.users.forgejo.extraGroups = ["secrets"];

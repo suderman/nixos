@@ -48,16 +48,6 @@
       font = lib.mkDefault "${config.stylix.fonts.sansSerif.name} ${toString config.stylix.fonts.sizes.popups}";
       "mode=do-not-disturb".invisible = true;
       anchor = "bottom-left";
-      # "[urgency=normal]" = {
-      #   border-color = "#ef9f76";
-      # };
-      # "[urgency=low]" = {
-      #   border-color = "#ef9f76";
-      # };
-      # "[urgency=high]" = {
-      #   border-color = "#ef9f76";
-      #   default-timeout = "0";
-      # };
     };
 
     # extraConfig = ''

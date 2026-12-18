@@ -6,7 +6,7 @@
   ...
 }: let
   cfg = config.programs.neomutt;
-  inherit (lib) getExe mkIf;
+  inherit (lib) mkIf;
 
   # Use ungoogled-chromium as an HTML pager for mutt
   pager = rec {
@@ -71,17 +71,6 @@ in {
         map = ["attach"];
       }
     ];
-    # xdg.desktopEntries = {
-    #   "neomutt" = {
-    #     name = "NeoMutt";
-    #     genericName = "Email Client";
-    #     icon = "mutt";
-    #     terminal = true;
-    #     categories = ["Network" "Email" "ConsoleOnly"];
-    #     type = "Application";
-    #     mimeType = ["x-scheme-handler/mailto"];
-    #   };
-    # };
 
     xdg.mimeApps.defaultApplications = {
       "x-scheme-handler/mailto" = "neomutt.desktop";

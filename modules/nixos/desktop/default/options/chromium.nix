@@ -46,19 +46,6 @@ in {
         DefaultSearchProviderIconURL = "https://www.startpage.com/favicon.ico";
         DefaultSearchProviderEncodings = ["UTF-8"];
         SearchSuggestEnabled = true;
-        # SearchEngines = [{
-        #   Name = "Startpage";
-        #   Keyword = "@start";
-        #   URL = "https://www.startpage.com/sp/search?query={searchTerms}";
-        #   FaviconURL = "https://www.startpage.com/favicon.ico";
-        #   Encoding = "UTF-8";
-        # } {
-        #   Name = "Nix Code";
-        #   Keyword = "@nix";
-        #   URL = "https://github.com/search?type=code&q=lang%3Anix+{searchTerms}";
-        #   FaviconURL = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
-        #   Encoding = "UTF-8";
-        # }];
         BrowserAddPersonEnabled = false; # Disable user profiles
         BrowserGuestModeEnabled = false; # Disable guest mode
         BuiltInDnsClientEnabled = false;

@@ -97,30 +97,4 @@ in {
 
   # Use a real file for blezz to ease real-time tinkering
   home.localStorePath = [".config/rofi/blezz"];
-
-  # Main = {
-  #   r = {
-  #     name = "Run";
-  #     command = "rofi -show run";
-  #   };
-  #   m = {
-  #     name = "Mute";
-  #     icon = "audio-volume-muted";
-  #     command = "volumectl mute";
-  #     reload = true;
-  #   };
-  #   a = {
-  #     name = "Applications";
-  #     icon = "window-new-symbolic";
-  #   };
-  # };
-
-  # cfg = {
-  #   Main = {
-  #     r.act = ["Run" "rofi -show run"];
-  #     m.actReload = ["Mute" "volumectl mute"];
-  #     a.dir = ["Applications" "window-new-symbolic"];
-  #   };
-  #   Applications = {};
-  # };
 }

@@ -194,18 +194,6 @@ in {
             (
               mapAttrs mkService cfg.proxy
             )
-            # // (lib.listToAttrs (map (user: let
-            #     inherit (user.home) username;
-            #     port = toString (21000 + user.home.portOffset);
-            #   in {
-            #     name = "user-${username}";
-            #     value.loadBalancer.servers = [
-            #       {
-            #         url = "http://127.0.0.1:${port}";
-            #       }
-            #     ];
-            #   })
-            #   (builtins.attrValues config.home-manager.users)))
             # Avoid a config error ensuring at least one service defined
             // {"noop" = {};};
 
@@ -214,18 +202,6 @@ in {
             (
               mapAttrs mkRouter cfg.proxy
             )
-            # // (lib.listToAttrs (map (user: let
-            #     inherit (user.home) username;
-            #   in {
-            #     name = "user-${username}";
-            #     value = {
-            #       entrypoints = "websecure";
-            #       tls = true;
-            #       rule = "HostRegexp(`^[^.]+\\.${username}\\.${cfg.hostName}$`)";
-            #       service = "user-${username}";
-            #     };
-            #   })
-            #   (builtins.attrValues config.home-manager.users)))
             // {
               # Make available the traefik dashboard
               traefik = {

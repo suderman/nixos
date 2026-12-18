@@ -35,11 +35,6 @@ in {
       ".local/state/nf"
     ];
 
-    # # Temporary alias until this program is finished being written
-    # home.shellAliases = {
-    #   nf = "nix run ${config.home.homeDirectory}/src/nonfiction/nf --";
-    # };
-
     # Let agenix know about any secrets set
     age.secrets = lib.mkIf (cfg.apiKeys != null) {
       nf-env.rekeyFile = cfg.apiKeys;

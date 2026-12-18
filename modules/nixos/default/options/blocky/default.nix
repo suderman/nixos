@@ -211,28 +211,12 @@ in {
           );
       };
 
-    # services.redis.servers.blocky = {
-    #   enable = true;
-    #   openFirewall = true;
-    #   port = 6379;
-    #   bind = null;
-    #   databases = 16;
-    #   settings.protected-mode = "no";
-    # };
-
     services.blocky = {
       settings = {
         ports = {
           dns = cfg.dnsPort;
           http = cfg.httpPort;
         };
-
-        # redis = {
-        #   address = "127.0.0.1:6379";
-        #   password = "blocky";
-        #   connectionAttempts = 10;
-        #   connectionCooldown = "5s";
-        # };
 
         prometheus = {
           enable = true;
