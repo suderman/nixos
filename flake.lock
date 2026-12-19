@@ -1907,11 +1907,11 @@
         "nixpkgs": "nixpkgs_13"
       },
       "locked": {
-        "lastModified": 1797314291,
-        "narHash": "sha256-Vh4MC5Yh8fcHrBbBYCBnymBs6rZbP+hBrJUWAvNrqjg=",
+        "lastModified": 1797651083,
+        "narHash": "sha256-8z9TcLpi3U+m/PtD0pOw5Ma3vwa4bx7QHfEVsuCO9AU=",
         "owner": "suderman",
         "repo": "recall",
-        "rev": "65c2bdea3b07d0886702557f8d527c8c9cb655a3",
+        "rev": "083f19d41021468c026b8849cc7686668fe37c3b",
         "type": "github"
       },
       "original": {
