@@ -16,7 +16,7 @@ in {
 
   config = lib.mkIf cfg.enable {
     # Persist reboots but skip backups
-    persist.scratch.directories = ["${dataDir}-agent"];
+    persist.scratch.directories = ["${dataDir}-agent"] ++ lib.optional cfg.agentKeepAlive ".local/state/chromium-agent";
 
     # Isolated agent variant of chromium with remote debugging port
     home.packages = [
@@ -80,7 +80,8 @@ in {
     };
 
     # Each site open in a tab gets a signed-in visit; sites that answer with a sign-in page
-    # are listed in the journal (journalctl --user -u chromium-agent-keep-alive).
+    # are listed in the journal (journalctl --user -u chromium-agent-keep-alive). Those that
+    # keep failing go in sign-ins.json, which June reads with her `signIns` setting.
     systemd.user.services.chromium-agent-keep-alive = lib.mkIf cfg.agentKeepAlive {
       Unit.Description = "Visit the sites open in Chromium Agent so their sign-ins stay alive";
       Service = {
@@ -88,7 +89,7 @@ in {
         ExecStart = lib.getExe (mkScript {
           name = "chromium-agent-keep-alive";
           path = [pkgs.nodejs_24];
-          text = "exec node ${./keep-alive.mjs} ${toString cfg.remoteDebuggingPort}";
+          text = "exec node ${./keep-alive.mjs} ${toString cfg.remoteDebuggingPort} ${lib.escapeShellArg "${config.xdg.stateHome}/chromium-agent/sign-ins.json"}";
         });
       };
     };
