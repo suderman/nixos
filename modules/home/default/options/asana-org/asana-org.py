@@ -363,7 +363,7 @@ def render_task(task, status, level):
 def parse_entries(body):
     if not body.strip():
         return []
-    headings = list(re.finditer(r"(?m)^(\*+) (TODO|WORK|EVAL|LOOK|HOLD|DONE) .+$", body))
+    headings = list(re.finditer(r"(?m)^(\*+) (TODO|WORK|LOOK|HOLD|DONE) .+$", body))
     if not headings or body[: headings[0].start()].strip():
         raise SyncError("Managed Asana region contains unrecognized content")
     entries = []
@@ -417,7 +417,7 @@ def update_retained_block(block, level):
     if not project:
         return block
     prefix = project.group(1).rstrip("\r") + " > "
-    heading = re.match(r"^\*+ (?:TODO|WORK|EVAL|LOOK|HOLD|DONE) (.+)", block)
+    heading = re.match(r"^\*+ (?:TODO|WORK|LOOK|HOLD|DONE) (.+)", block)
     if not heading:
         raise SyncError("Managed Asana task has an invalid heading")
     if heading.group(1).startswith(prefix):
