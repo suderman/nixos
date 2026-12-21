@@ -70,7 +70,7 @@ in {
 
     dir = lib.mkOption {
       type = lib.types.str;
-      default = "${config.home.homeDirectory}/org/calendar/raw";
+      default = "${config.home.homeDirectory}/org/feeds/caldav";
       description = "Directory for the generated <name>.org files.";
     };
 

@@ -9,7 +9,7 @@ For networking, DNS, Traefik, certificates, or Tailscale changes, also read [doc
 ## Working rules
 
 - Work from `nix develop`.
-- Track active tasks, progress, and follow-ups in `~/org/work/suderman/nixos/nixos.org`, not repository instructions or local plans. Keep these instructions stable.
+- Track active tasks, progress, and follow-ups in `~/org/projects/nixos/nixos.org`, not repository instructions or local plans. Keep these instructions stable.
 - Verify changes proportionally. Prefer temporary probes over new permanent tests for configuration work. See the conventions before adding retained tests.
 - Preserve unrelated changes. Do not move modules or remove existing tests as incidental cleanup.
 

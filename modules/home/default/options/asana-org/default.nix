@@ -32,7 +32,7 @@ in {
 
     orgFile = lib.mkOption {
       type = lib.types.str;
-      default = "${config.home.homeDirectory}/org/asana.org";
+      default = "${config.home.homeDirectory}/org/feeds/asana.org";
       description = "Dedicated Org file managed by the Asana task sync";
     };
 

@@ -13,7 +13,7 @@ Keep both stable. Change them when the owner adopts a lasting convention, not
 as a routine part of finishing a task.
 
 Active tasks, progress, verification results, migration history, and follow-up
-checklists belong in [[file:~/org/work/suderman/nixos/nixos.org][the NixOS project record]].
+checklists belong in [[file:~/org/projects/nixos/nixos.org][the NixOS project record]].
 Do not add session logs or task status to repository instructions or create
 repository-local plans. Technical READMEs explain how systems work and how to
 operate them; they are not agent work logs.

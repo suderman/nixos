@@ -12,7 +12,7 @@ programs.fresha-org.enable = true;
 Then write the schedule to an Org file manually:
 
 ```sh
-fresha-org > ~/org/calendar/fresha.org
+fresha-org > ~/org/feeds/fresha.org
 ```
 
 Set `programs.fresha-org.orgFile` to run the command at 04:00 and 16:00 through

@@ -3,6 +3,6 @@
     enable = true;
     secret = ./asana-org-token.age;
     workspace = "758979807116601";
-    orgFile = "${config.home.homeDirectory}/org/asana.org";
+    orgFile = "${config.home.homeDirectory}/org/feeds/asana.org";
   };
 }

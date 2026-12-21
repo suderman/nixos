@@ -23,7 +23,7 @@
       enable = true;
     };
     PROJECTS = {
-      path = "${ORG.path}/work";
+      path = "${ORG.path}/projects";
       sync = false;
       enable = true;
     };
