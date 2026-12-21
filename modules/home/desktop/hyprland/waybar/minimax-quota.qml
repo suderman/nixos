@@ -272,15 +272,15 @@ Scope {
 
           MetricCard {
             width: (parent.width - parent.spacing) / 2
-            title: "5 hour"
-            metric: root.data.interval || ({})
+            title: "weekly"
+            metric: root.data.weekly || ({})
             accent: root.statusColor(root.data.class)
           }
 
           MetricCard {
             width: (parent.width - parent.spacing) / 2
-            title: "weekly"
-            metric: root.data.weekly || ({})
+            title: "5 hour"
+            metric: root.data.interval || ({})
             accent: root.statusColor(root.data.class)
           }
         }
@@ -309,8 +309,8 @@ Scope {
               font.bold: true
             }
 
-            DetailRow { label: "5h status"; value: (root.data.interval ? root.data.interval.statusText : "n/a") + ", reset " + (root.data.interval ? root.data.interval.resetText : "n/a") }
             DetailRow { label: "weekly status"; value: (root.data.weekly ? root.data.weekly.statusText : "n/a") + ", reset " + (root.data.weekly ? root.data.weekly.resetText : "n/a") }
+            DetailRow { label: "5h status"; value: (root.data.interval ? root.data.interval.statusText : "n/a") + ", reset " + (root.data.interval ? root.data.interval.resetText : "n/a") }
             DetailRow { label: "api"; value: (root.data.baseStatus || 0) + ": " + (root.data.baseMessage || "success") }
           }
         }

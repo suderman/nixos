@@ -27,7 +27,7 @@
           {fetched: (now | floor), error: "", accounts: [.[] | {
             provider: $ids[.provider],
             label: ([(.number | tostring), .label, .email] | map(select(. != null)) | join(" · ")),
-            windows: .windows, plan: (.plan // ""), fetched: (.fetched // null), error: (.error // ""),
+            windows: .windows, plan: (.plan // ""), fetched: (.fetched // null), error: (.error // ""), probe: (.probe // false),
             disabled: false, unavailable: false
           }]}' <<<"$quota" |
           jq --arg mode "$mode" --arg failure "$failure" -c -f ${./quota.jq}

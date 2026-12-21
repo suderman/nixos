@@ -19,12 +19,18 @@ def metric:
   };
 # June's daemon reads quota every five minutes and serves reads up to five minutes old, so a healthy reading is often
 # six or seven minutes old; stale means about two missed refreshes, not one ordinary cycle.
+# Weekly above 5 hour within each group, the groups kept in the order the provider gave them.
+def window_order: if (.name | test("weekly$"; "i")) then 0 elif (.name | test("5 hour$")) then 1 else 2 end;
+def ordered($w): [$w[].group] as $groups | $w | to_entries | sort_by((.value.group as $g | $groups | index($g)), (.value | window_order), .key) | map(.value);
 def stale_after: 900;
+# A Claude one-year token's quota comes from a probe June runs at most every fifteen minutes, so a healthy reading is up
+# to about thirty minutes old; as in June's PROBE_FRESH_S, stale means about two missed probes.
+def probe_stale_after: 2700;
 def account:
   . + {
-    stale: ((.error // "") != "" or (.fetched // 0) < now - stale_after),
+    stale: ((.error // "") != "" or (.fetched // 0) < now - (if .probe then probe_stale_after else stale_after end)),
     updatedText: (.fetched | age_text),
-    windows: [.windows[] | metric],
+    windows: ordered([.windows[] | metric]),
     score: (if .provider == "antigravity" then
       ([.windows | group_by(.group)[] | map(.remaining) | min] | max // -1)
     else
