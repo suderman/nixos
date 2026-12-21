@@ -20,4 +20,11 @@
 
     # quickemu # virtual machines
   ];
+
+  # Open folders with Thunar (enabled in the NixOS Hyprland module).
+  # Persisted bind-mounted folders report inode/mount-point.
+  xdg.mimeApps.defaultApplications = {
+    "inode/directory" = ["thunar.desktop"];
+    "inode/mount-point" = ["thunar.desktop"];
+  };
 }
