@@ -23,8 +23,28 @@
     done
     exec ${lib.getExe cfg.package} --permission-mode bypassPermissions "$@"
   '';
+  accountsDir = "${config.home.homeDirectory}/.local/state/june/accounts";
 in {
+  options.programs.claude-code.oauthTokens = lib.mkOption {
+    type = lib.types.attrsOf lib.types.path;
+    default = {};
+    example = lib.literalExpression "{ claude1 = ./claude1-oauth-token.age; }";
+    description = ''
+      Agenix secrets, by June account name, each holding the one-year token `claudeN setup-token` prints. A /login
+      sign-in ends at a fixed time however often it is used; this token keeps the account signed in for a year. Each is
+      placed as .oauth-token in its account folder, where the launcher exports it as CLAUDE_CODE_OAUTH_TOKEN and June
+      reads it for status and quota. Such a session has no claude.ai connectors, artifacts or Remote Control.
+    '';
+  };
+
   config = lib.mkIf cfg.enable {
+    age.secrets = lib.mkIf juneOwns (lib.mapAttrs' (name: file:
+      lib.nameValuePair "claude-oauth-${name}" {
+        rekeyFile = file;
+        path = "${accountsDir}/${name}/.oauth-token";
+      })
+    cfg.oauthTokens);
+
     programs.claude-code.package = lib.mkDefault perSystem.llm-agents.claude-code;
 
     # Keep the pre-26.11 location, which the persistence below expects.
@@ -63,6 +83,12 @@ in {
           unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY \
             CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_MODEL \
             CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY ENABLE_CLAUDEAI_MCP_SERVERS
+
+          # A June account's one-year token (programs.claude-code.oauthTokens) signs it in in place of /login.
+          if [[ -n ''${CLAUDE_CONFIG_DIR-} && -s $CLAUDE_CONFIG_DIR/.oauth-token ]]; then
+            CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' <"$CLAUDE_CONFIG_DIR/.oauth-token")
+            export CLAUDE_CODE_OAUTH_TOKEN
+          fi
 
           ${launchClaude}
         '';

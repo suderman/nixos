@@ -25,6 +25,13 @@
 
   programs.hermes.apiKeys = ./apikeys-env.age;
 
+  # One-year Claude tokens for June's accounts, where a host has them (programs.june.accounts.enable). Renew yearly:
+  # claudeN setup-token, then age -R secrets/id_age.pub -o modules/home/users/jon/claudeN-oauth-token.age, rekey, deploy.
+  programs.claude-code.oauthTokens = {
+    claude1 = ./claude1-oauth-token.age;
+    claude2 = ./claude2-oauth-token.age;
+  };
+
   # June's client everywhere, her daemon on bot, and her own files kept with my Org files.
   programs.june = {
     enable = true;
