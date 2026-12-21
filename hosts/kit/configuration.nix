@@ -95,6 +95,12 @@
     package = pkgs.unstable.ollama-cuda; # gpu power
     modelsDir = "/data/models/ollama"; # model storage on separate disk
   };
+  # /mnt/data unmounts when idle. Requiring it stopped Ollama each time, with nothing
+  # to start it again. storage-health still stops it when the disk fails.
+  systemd.services.ollama.unitConfig = {
+    RequiresMountsFor = lib.mkForce [];
+    WantsMountsFor = ["/data"];
+  };
 
   services.comfyui.enable = true;
 
