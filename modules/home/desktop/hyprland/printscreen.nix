@@ -26,6 +26,7 @@
       libnotify # notify-send
       pngquant # optimize image
       procps # pidof kill
+      pulseaudio # pactl
       unstable.satty # annotate image
       slurp # crop screen selection
       (tesseract.override {enableLanguages = ["eng"];}) # English screen text
@@ -115,7 +116,17 @@
             # Record screen
             coords="$(slurp)"
             if [[ -n "$coords" ]]; then
-              wf-recorder --geometry "$coords" ${wf.framerate} ${wf.codec} ${wf.params} -a -f "$output" &
+              # wf-recorder takes one audio device, so mix system audio and mic in a temporary sink
+              local source mix
+              mix="$(pactl load-module module-null-sink sink_name=printscreen)"
+              # Without a mic, the default source is already the system audio
+              for source in $(printf '%s\n' "$(pactl get-default-sink).monitor" "$(pactl get-default-source)" | sort -u); do
+                mix="$(pactl load-module module-loopback source="$source" sink=printscreen latency_msec=30) $mix"
+              done
+              {
+                wf-recorder --geometry "$coords" ${wf.framerate} ${wf.codec} ${wf.params} --audio=printscreen.monitor -f "$output" || true
+                for module in $mix; do pactl unload-module "$module"; done
+              } &
               pkill -RTMIN+8 waybar # toggle indicator
             fi
           fi
