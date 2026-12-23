@@ -17,7 +17,12 @@ Scope {
     if (value <= 30) return Theme.colors.base09;
     return Theme.colors.base0B;
   }
-  function refresh() { if (!fetch.running) fetch.running = true; }
+  // FORCE has June read the providers again, which can take half a minute; otherwise her last readings are shown.
+  function refresh(force) {
+    if (fetch.running) return;
+    fetch.forced = force === true;
+    fetch.running = true;
+  }
   function show() {
     open = true;
     dismissTimer.stop();
@@ -45,11 +50,12 @@ Scope {
     function toggle(): void { root.toggle(); }
     function show(): void { root.show(); }
     function hide(): void { root.hide(); }
-    function refresh(): void { root.refresh(); }
+    function refresh(): void { root.refresh(true); }
   }
   Process {
     id: fetch
-    command: ["@DATA_COMMAND@", "popup"]
+    property bool forced: false
+    command: ["@DATA_COMMAND@", forced ? "refresh" : "popup"]
     stdout: StdioCollector { onStreamFinished: root.applyData(this.text) }
   }
   Timer { interval: 60000; repeat: true; running: root.open; onTriggered: root.refresh() }
@@ -98,7 +104,7 @@ Scope {
             spacing: 4
             Text { text: "AI quotas"; color: Theme.headingText; font.pixelSize: 22; font.bold: true }
             Text {
-              text: "June · updated " + root.data.updatedText
+              text: "June · oldest reading " + root.data.updatedText
               color: Theme.mutedText
               font.pixelSize: 12
             }
@@ -192,8 +198,8 @@ Scope {
                         }
                         Text {
                           id: stateText
-                          text: accountCard.modelData.status
-                          color: text === "Ready" ? Theme.colors.base0B : Theme.colors.base09
+                          text: accountCard.modelData.status + (accountCard.modelData.status === "Ready" ? " · " + accountCard.modelData.updatedText : "")
+                          color: accountCard.modelData.status === "Ready" ? Theme.colors.base0B : Theme.colors.base09
                           font.pixelSize: 12
                         }
                       }
@@ -259,6 +265,15 @@ Scope {
                       }
                       Text {
                         width: parent.width
+                        visible: !!accountCard.modelData.resetsText
+                        text: accountCard.modelData.resetsText || ""
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        color: Theme.detailText
+                        font.pixelSize: 12
+                      }
+                      Text {
+                        width: parent.width
                         visible: accountCard.modelData.stale || accountCard.modelData.disabled || accountCard.modelData.windows.length === 0
                         text: (accountCard.modelData.error ? accountCard.modelData.error + ". " : "") + "Last quota update: " + accountCard.modelData.updatedText + "."
                         textFormat: Text.PlainText
@@ -277,7 +292,7 @@ Scope {
         Row {
           width: parent.width
           spacing: 10
-          ActionButton { label: fetch.running ? "Loading…" : "Refresh"; enabled: !fetch.running; onClicked: root.refresh() }
+          ActionButton { label: fetch.running ? (fetch.forced ? "Reading…" : "Loading…") : "Refresh"; enabled: !fetch.running; onClicked: root.refresh(true) }
           Text {
             text: "Ticks mark even-use pace"
             color: Theme.mutedText

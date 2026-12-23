@@ -31,6 +31,10 @@ def account:
     stale: ((.error // "") != "" or (.fetched // 0) < now - (if .probe then probe_stale_after else stale_after end)),
     updatedText: (.fetched | age_text),
     windows: ordered([.windows[] | metric]),
+    # Codex's free full resets, which June only shows.
+    resetsText: (if (.resets.available // 0) == 0 then "" else
+      "\(.resets.available) free full reset\(if .resets.available == 1 then "" else "s" end)" +
+      (if .resets.expiresAt == null then "" else " · lapses " + (.resets.expiresAt | localtime | strftime("%a %-I:%M%P")) end) end),
     score: (if .provider == "antigravity" then
       ([.windows | group_by(.group)[] | map(.remaining) | min] | max // -1)
     else
@@ -62,7 +66,8 @@ def provider($id; $title; $icon):
     provider("claude"; "Claude"; "✻"),
     (if $mode != "bar" then provider("antigravity"; "Antigravity"; "") | select(.count > 0) else empty end)
   ],
-  updatedText: (.fetched | age_text),
+  # The oldest reading's own age: this output is made now, whatever the readings' ages.
+  updatedText: ([.accounts[].fetched | select(. != null)] | min | age_text),
   message: (if $failure != "" then $failure elif (.error // "") != "" then .error elif .fetched == null then "Waiting for first quota snapshot." elif .fetched < now - stale_after then "Quota is stale. Run june quota to see why." else "" end)
 } |
 .class = (if .message != "" or any(.providers[].accounts[]; .stale) then "stale"
