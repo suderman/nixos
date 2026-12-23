@@ -103,7 +103,11 @@
   };
 
   services.comfyui.enable = true;
-  services.mirli.enable = true;
+  services.mirli = {
+    enable = true;
+    modelsDir = "/mnt/data/scratch/models/mirli"; # btrbk only snapshots /mnt/data/storage
+  };
+  systemd.tmpfiles.rules = ["v /mnt/data/scratch 0755 root root - -"]; # create the subvolume
 
   # Disabled while fpdf2 fails its PDF image comparison test.
   services.open-webui.enable = false;

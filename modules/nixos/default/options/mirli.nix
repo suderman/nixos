@@ -13,7 +13,14 @@ in {
     dataDir = lib.mkOption {
       type = lib.types.str;
       default = "/data/mirli";
-      description = "Persistent directory for models, voices, projects and generated audio.";
+      description = "Persistent directory for voices, projects and generated audio.";
+    };
+
+    modelsDir = lib.mkOption {
+      type = lib.types.str;
+      default = "${cfg.dataDir}/models";
+      defaultText = lib.literalExpression ''"''${config.services.mirli.dataDir}/models"'';
+      description = "Directory for downloaded models, which can live outside snapshots and backups.";
     };
 
     user = lib.mkOption {
@@ -42,19 +49,18 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    tmpfiles.directories = [
-      {
-        target = cfg.dataDir;
-        user = cfg.user;
-        group = cfg.group;
+    tmpfiles.directories =
+      map (target: {
+        inherit target;
+        inherit (cfg) user group;
         mode = "2775";
-      }
-    ];
+      })
+      [cfg.dataDir cfg.modelsDir];
 
     virtualisation.oci-containers.containers.mirli = {
       inherit (flake.inputs.pins.default.containers.mirli) image;
       user = "${toString config.users.users.${cfg.user}.uid}:${toString config.users.groups.${cfg.group}.gid}";
-      volumes = ["${cfg.dataDir}:/data"];
+      volumes = ["${cfg.dataDir}:/data" "${cfg.modelsDir}:/data/models"];
       ports = ["127.0.0.1:${toString cfg.port}:17494"];
       environment = {
         HOME = "/data";
@@ -76,6 +82,8 @@ in {
       after = ["systemd-tmpfiles-setup.service" "nvidia-container-toolkit-cdi-generator.service"];
       requires = ["nvidia-container-toolkit-cdi-generator.service"];
       unitConfig.RequiresMountsFor = [cfg.dataDir];
+      # The container keeps its own mount, so an idle unmount on the host must not stop it.
+      unitConfig.WantsMountsFor = [cfg.modelsDir];
     };
 
     services.traefik = {

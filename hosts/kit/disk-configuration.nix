@@ -113,6 +113,7 @@ in {
             extraArgs = ["-fL data"];
             subvolumes = {
               storage = automount "/data" "60s";
+              scratch = {};
               snapshots = {};
               backups = {};
             };
