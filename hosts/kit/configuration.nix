@@ -102,12 +102,16 @@
     WantsMountsFor = ["/data"];
   };
 
-  services.comfyui.enable = true;
+  # Models can be downloaded again, and btrbk only snapshots /mnt/data/storage.
+  systemd.tmpfiles.rules = ["v /mnt/data/scratch 0755 root root - -"]; # create the subvolume
+  services.comfyui = {
+    enable = true;
+    modelsDir = "/mnt/data/scratch/models/comfyui";
+  };
   services.mirli = {
     enable = true;
-    modelsDir = "/mnt/data/scratch/models/mirli"; # btrbk only snapshots /mnt/data/storage
+    modelsDir = "/mnt/data/scratch/models/mirli";
   };
-  systemd.tmpfiles.rules = ["v /mnt/data/scratch 0755 root root - -"]; # create the subvolume
 
   # Disabled while fpdf2 fails its PDF image comparison test.
   services.open-webui.enable = false;
