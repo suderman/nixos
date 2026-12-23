@@ -15,6 +15,8 @@
     cache = config.xdg.cacheHome;
   };
 
+  barHeight = toString config.programs.waybar.settings.bar.height;
+
   printscreen = pkgs.self.mkScript {
     path = with pkgs; [
       ffmpeg
@@ -65,14 +67,14 @@
           display="-o $(hyprctl monitors | awk '/Monitor/{mon=$2} /focused: yes/{print mon}')"
 
           # Capture display, pipe to satty for cropping/annotations, pipe to pngquant for optimization
+          # Keep the minimum quality at 0: above that, pngquant writes nothing for colourful images
           grim $display -t ppm -c - |
             satty --filename - \
-                  --fullscreen \
                   --initial-tool=crop \
                   --actions-on-enter=save-to-file,exit \
                   --actions-on-escape=exit \
                   --output-filename - |
-            pngquant --quality=65-80 --speed=1 --strip --output "$output" -
+            pngquant --quality=0-80 --speed=1 --strip --output "$output" -
 
           # Also copy saved file to clipboard
           wl-copy --type image/png <"$output"
@@ -203,17 +205,20 @@ in {
         util.exec("SUPER + PRINT", "printscreen text", { description = "Read screen text" })
         util.exec("SUPER + SHIFT + PRINT", "printscreen qr", { description = "Read QR to private clipboard" })
 
+        -- Fill the space below the bar as a plain float. Any fullscreen state here
+        -- would knock the workspace's current fullscreen window out of its own.
         hl.window_rule({
-          name = "satty-fullscreen",
+          name = "satty-float",
           match = { class = "com.gabm.satty" },
-          fullscreen = true,
           float = true,
+          move = "0 ${barHeight}",
+          size = "monitor_w monitor_h-${barHeight}",
+          rounding = 0,
         })
       '';
     xdg.configFile."satty/config.toml" = let
       settings = {
         general = {
-          fullscreen = true;
           early-exit = true;
           corner-roundness = 12;
           initial-tool = "crop";
