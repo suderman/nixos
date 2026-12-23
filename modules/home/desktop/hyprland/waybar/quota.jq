@@ -31,10 +31,10 @@ def account:
     stale: ((.error // "") != "" or (.fetched // 0) < now - (if .probe then probe_stale_after else stale_after end)),
     updatedText: (.fetched | age_text),
     windows: ordered([.windows[] | metric]),
-    # Codex's free full resets, which June only shows.
+    # Free limit resets Codex and Claude accounts hold, which June only shows. They can be weeks off, so name the day.
     resetsText: (if (.resets.available // 0) == 0 then "" else
-      "\(.resets.available) free full reset\(if .resets.available == 1 then "" else "s" end)" +
-      (if .resets.expiresAt == null then "" else " · lapses " + (.resets.expiresAt | localtime | strftime("%a %-I:%M%P")) end) end),
+      "\(.resets.available) free limit reset\(if .resets.available == 1 then "" else "s" end)" +
+      (if .resets.expiresAt == null then "" else " · use by " + (.resets.expiresAt | localtime | strftime("%a %b %-d, %-I:%M%P")) end) end),
     score: (if .provider == "antigravity" then
       ([.windows | group_by(.group)[] | map(.remaining) | min] | max // -1)
     else
