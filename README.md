@@ -14,7 +14,7 @@ from home or anywhere on the tailnet.
 
 | Host              | Role                                                                             | Hardware                                        |
 | ----------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [kit](hosts/kit/) | My desktop and GPU box: Ollama, ComfyUI, nojoin, gaming, Attic Nix cache         | FormD T1, i7-14700K, RTX 4070 Ti SUPER, 64 GB   |
+| [kit](hosts/kit/) | My desktop and GPU box: Ollama, ComfyUI, Mirli, nojoin, gaming, Attic Nix cache  | FormD T1, i7-14700K, RTX 4070 Ti SUPER, 64 GB   |
 | [hub](hosts/hub/) | Home Assistant (Zigbee + Z-Wave), UniFi, Grafana, Beszel, ntfy, DNS              | 2013 Intel NUC, i3-4010U, 8 GB                  |
 | [lux](hosts/lux/) | Jellyfin, Plex, the arrs, Immich, Samba/NFS, Backblaze                           | Intel NUC 11, i7-1165G7, 32 GB, 4x 10 TB RAID10 |
 | [pow](hosts/pow/) | Home gym Zwift box and local backup pool                                         | 2009 Mac Pro, 2x Xeon X5570, 40 GB, RX 580      |

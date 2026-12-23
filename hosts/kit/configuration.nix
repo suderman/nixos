@@ -103,6 +103,7 @@
   };
 
   services.comfyui.enable = true;
+  services.mirli.enable = true;
 
   # Disabled while fpdf2 fails its PDF image comparison test.
   services.open-webui.enable = false;

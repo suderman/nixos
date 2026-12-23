@@ -25,7 +25,7 @@
 </table>
 
 Custom build sitting on my home office desk. Great for coding, video editing, AI experiments and gaming.
-Its GPU runs Ollama, ComfyUI and nojoin, and it builds the fleet and serves
+Its GPU runs Ollama, ComfyUI, Mirli and nojoin, and it builds the fleet and serves
 the result from an Attic Nix cache.
 Powered by [Hyprland](https://hypr.land/)!
 
