@@ -56,6 +56,7 @@
   programs.steam.enable = true;
   programs.dolphin-emu.enable = true;
   programs.prismlauncher.enable = true;
+  services.wivrn.enable = true; # VR streamed to the Quest
 
   # Game development
   programs.blender = {
