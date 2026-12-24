@@ -78,7 +78,8 @@
     hyprland-plugins.url = "github:hyprwm/hyprland-plugins/v0.57.0";
     hyprland-plugins.inputs.hyprland.follows = "hyprland";
     # <https://github.com/VirtCode/hypr-dynamic-cursors>
-    hypr-dynamic-cursors.url = "github:VirtCode/hypr-dynamic-cursors";
+    # Later commits need a newer Hyprland than v0.57.2. Move this with hyprland.url.
+    hypr-dynamic-cursors.url = "github:VirtCode/hypr-dynamic-cursors/244cf683175f43c4144c8131972b810deaa7b977";
     hypr-dynamic-cursors.inputs.hyprland.follows = "hyprland";
 
     # Boom Boom Baby high scores

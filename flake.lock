@@ -949,6 +949,7 @@
       "original": {
         "owner": "VirtCode",
         "repo": "hypr-dynamic-cursors",
+        "rev": "244cf683175f43c4144c8131972b810deaa7b977",
         "type": "github"
       }
     },
