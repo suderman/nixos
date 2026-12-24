@@ -939,11 +939,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1798035828,
-        "narHash": "sha256-uVjWmty5pEciw8kiwWDTOd9w+XalHRFQLcYjPoffAB4=",
+        "lastModified": 1797614658,
+        "narHash": "sha256-ZFuQ/Du5Syac70mo8Lb5ZmAkTex0QDpswQ498CCkbj4=",
         "owner": "VirtCode",
         "repo": "hypr-dynamic-cursors",
-        "rev": "9b189bbd01a1ba08be734d49371aea8e7288dd48",
+        "rev": "244cf683175f43c4144c8131972b810deaa7b977",
         "type": "github"
       },
       "original": {
