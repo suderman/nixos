@@ -125,6 +125,9 @@
     };
   };
 
+  # https://rainbowbear.kit, updated by ./run web publish in ~/src/suderman/rba
+  services.rainbowbear.enable = true;
+
   services.mysql = {
     enable = true;
     package = pkgs.mariadb;
