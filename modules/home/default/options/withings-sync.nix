@@ -1,4 +1,4 @@
-# services.withing-sync.enable = true;
+# services.withings-sync.enable = true;
 #
 # Manually sync today:
 # withings-sync
@@ -7,7 +7,7 @@
 # withings-sync -f 2025-01-01
 #
 # Check the timer for the next run
-# systemctl list-timers --all
+# systemctl --user list-timers withings-sync.timer
 #
 {
   config,
@@ -26,7 +26,7 @@
       export GARMIN_USERNAME
       export GARMIN_PASSWORD
       export PYTHONPATH=${pkgs.python312Packages.setuptools}/lib/python3.12/site-packages:${pkgs.python312}/lib/python3.12/site-packages
-      ${getExe pkgs.python312Packages.withings-sync} ''${@-}
+      ${getExe pkgs.python312Packages.withings-sync} "$@"
     '';
   };
 in {

@@ -5,24 +5,21 @@
   ...
 }: let
   cfg = config.hardware.garmin;
-  inherit (builtins) elemAt length split;
-  idVendor = split ":" cfg.deviceId |> (list: (elemAt list 0));
-  idProduct = split ":" cfg.deviceId |> (list: (elemAt list (length list - 1)));
-  enable =
-    if idVendor != "" && idProduct != ""
-    then true
-    else false;
+  ids = lib.splitString ":" (lib.toLower cfg.deviceId);
+  idVendor = builtins.head ids;
+  idProduct = builtins.elemAt ids 1;
+  findDevice = ''/activation_root=mtp:\/\/${idVendor}_${idProduct}([_\/]|$)/ {sub(/^activation_root=/, "", $1); print $1; exit}'';
 in {
   options.hardware.garmin = {
     deviceId = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.strMatching "([[:xdigit:]]{4}:[[:xdigit:]]{4})?";
       default = "";
       example = "091e:4cda";
       description = "USB ID of Garmin device (VID:PID)";
     };
   };
 
-  config = lib.mkIf enable {
+  config = lib.mkIf (cfg.deviceId != "") {
     services.udev.extraRules = ''
       # Automount Garmin device when detected
       ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="${idVendor}", ATTR{idProduct}=="${idProduct}", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="garmin-mount.service"
@@ -53,7 +50,7 @@ in {
               exit 0
             fi
 
-            uri="$(awk '/activation_root=mtp:\/\/${idVendor}_${idProduct}([_\/]|$)/ {sub(/^activation_root=/, "", $1); print $1; exit}' <<< "$listing")"
+            uri="$(awk '${findDevice}' <<< "$listing")"
             if [ -n "$uri" ]; then
               if gio mount "$uri"; then
                 exit 0
@@ -78,18 +75,19 @@ in {
         '';
     };
 
-    systemd.user.services."garmin-unmount" = {
+    systemd.user.services.garmin-unmount = {
       description = "Unmount Garmin device via GVFS (gio)";
       serviceConfig.Type = "oneshot";
       path = with pkgs; [coreutils gawk glib];
       script =
         # bash
         ''
-          # Extract the activation_root by parsing the output of gio mount -li
-          uri="$(gio mount -li | awk '/activation_root=mtp:\/\/${idVendor}_${idProduct}/{print $1}' | cut -d= -f2)"
-
-          # Unmount the device
-          gio mount -u "$uri"
+          # GVFS may have already dropped the device by the time udev fires.
+          listing="$(gio mount -li)"
+          uri="$(awk '${findDevice}' <<< "$listing")"
+          if [ -n "$uri" ]; then
+            gio mount -u "$uri"
+          fi
         '';
     };
   };
