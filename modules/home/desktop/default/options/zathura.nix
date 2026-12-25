@@ -57,7 +57,6 @@ in {
 
     # Persist history, bookmarks, last page position
     persist.storage.directories = [".local/share/zathura"];
-    # Make default application for PDFs, PDFs, XPS
     xdg.mimeApps.defaultApplications = {
       "application/pdf" = ["org.pwmt.zathura.desktop"];
       "application/vnd.ms-xpsdocument" = ["org.pwmt.zathura.desktop"];

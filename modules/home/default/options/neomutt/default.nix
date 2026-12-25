@@ -36,15 +36,15 @@ in {
         help = "no";
 
         menu_context = "50";
-        pager_context = "7"; # still figuring out this one
+        pager_context = "7";
         pager_index_lines = "7"; # number of lines in pager's mini index
         pager_read_delay = "0"; # number of seconds before marking as read
         pager_stop = "yes"; # prevent page-down from skipping to the next message
-        markers = "no"; # supress + marker at beginning of wrapped lines
+        markers = "no"; # suppress + marker at beginning of wrapped lines
         tilde = "yes"; # pad pager lines at bottom of screen with ~
         resolve = "no"; # don't advance to the next line after toggling a message
 
-        browser_sort = "unsorted"; # sort mailboxes by ordered added in config, not alphabetical
+        browser_sort = "unsorted"; # keep mailboxes in configuration order
 
         sort = "threads";
         sort_aux = "reverse-last-date-received";
@@ -57,7 +57,7 @@ in {
         mime_forward = "no";
         forward_attachments = "yes";
 
-        menu_scroll = "yes"; # scroll menues by 1 line instead of whole page
+        menu_scroll = "yes"; # scroll menus one line at a time
       };
 
       extraConfig =
