@@ -12,6 +12,7 @@
       flake.homeModules.users.jon
     ]
     ++ flake.lib.ls ./.;
+  home.stateVersion = "24.11";
 
   # The data disk supplies this bind mount, not main-disk impermanence storage.
   home.directories.DATA.persist = lib.mkForce null;

@@ -13,6 +13,7 @@
   ];
 
   config = {
+    system.stateVersion = "24.11";
     networking.domain = "tail";
 
     # Override encrypted/hashed password with this

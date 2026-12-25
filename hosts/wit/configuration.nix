@@ -10,6 +10,7 @@
     flake.nixosModules.default
     flake.nixosModules.desktop.plasma
   ];
+  system.stateVersion = "24.11";
 
   # Boot with good ol' grub
   boot.loader = {

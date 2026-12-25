@@ -18,7 +18,7 @@
   fonts.fontconfig.enable = false;
   virtualisation.docker.enable = false;
 
-  system.stateVersion = lib.mkForce "26.05";
+  system.stateVersion = "26.05";
   networking.domain = "tail";
   time.timeZone = "America/Toronto";
   boot.kernelPackages = pkgs.linuxPackages;

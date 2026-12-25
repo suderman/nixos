@@ -12,6 +12,7 @@
     flake.nixosModules.default
     flake.nixosModules.desktop.hyprland
   ];
+  system.stateVersion = "24.11";
 
   # Boot with newfangled systemd-boot
   boot.loader = {

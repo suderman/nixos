@@ -9,6 +9,7 @@
     ./disk-configuration.nix
     flake.nixosModules.default
   ];
+  system.stateVersion = "24.11";
 
   # Boot with newfangled systemd-boot
   boot.loader = {

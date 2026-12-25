@@ -6,6 +6,7 @@
       flake.homeModules.users.jon
     ]
     ++ flake.lib.ls ./.;
+  home.stateVersion = "24.11";
 
   # Program
   programs.sparrow.enable = true;

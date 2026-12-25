@@ -11,6 +11,7 @@
     flake.nixosModules.default
     flake.nixosModules.desktop.hyprland
   ];
+  system.stateVersion = "24.11";
 
   # Ensure Wi-Fi survives an occasional missed udev coldplug event.
   boot.kernelModules = ["iwlwifi"];

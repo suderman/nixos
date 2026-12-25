@@ -12,6 +12,7 @@
       flake.homeModules.users.jon
     ]
     ++ flake.lib.ls ./.;
+  home.stateVersion = "24.11";
 
   # bot, the always-on headless desktop beside June, is the one writer of these
   # synced files, so Syncthing sees one writer: the shared Emacs appearance,
