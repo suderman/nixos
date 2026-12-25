@@ -85,17 +85,17 @@ refresh 'icon theme' dconf write /org/gnome/desktop/interface/icon-theme "'$icon
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
   refresh Hyprland hyprctl eval 'require("lib.appearance").apply()'
 fi
-if pgrep -u "$UID" -x waybar >/dev/null; then
-  refresh Waybar pkill -USR2 -u "$UID" -x waybar
+if pgrep -u "$UID" -x 'waybar|\.waybar-wrapped' >/dev/null; then
+  refresh Waybar pkill -USR2 -u "$UID" -x 'waybar|\.waybar-wrapped'
 fi
 if pgrep -u "$UID" -x mako >/dev/null; then
   refresh Mako makoctl reload
 fi
 # Qt apps read the selected assets on startup. Do not request a partial style
 # reload: pinned qtct/Kvantum can retain the old application palette.
-if pgrep -u "$UID" -x kitty >/dev/null; then
+if pgrep -u "$UID" -x 'kitty|\.kitty-wrapped' >/dev/null; then
   # Reload also picks up new palette assets when the preference did not change.
-  refresh Kitty pkill -USR1 -u "$UID" -x kitty
+  refresh Kitty pkill -USR1 -u "$UID" -x 'kitty|\.kitty-wrapped'
 fi
 # Emacs follows the GTK preference event. No terminal restarts.
 exit "$failed"

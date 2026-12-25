@@ -13,7 +13,7 @@
       "alt.h" = "A-left";
       "alt.j" = "A-down";
       "alt.k" = "A-up";
-      "alt.l" = "A-left";
+      "alt.l" = "A-right";
       "super.t" = "C-t"; # new tab
       # "super.n" = "C-n"; # new window
       "super.w" = "C-w"; # close tab

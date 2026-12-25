@@ -27,7 +27,7 @@ in {
     home.activation.projectm = let
       file = "${config.home.homeDirectory}/${dataDir}/projectMSDL.properties";
       properties = pkgs.writeText "projectMSDL.properties" ''
-        jprojectM.enableSplash: false
+        projectM.enableSplash: false
         projectM.droppedFolderOverride: true
         projectM.presetLocked: false
         projectM.presetPath: ${config.home.homeDirectory}/${visualizerDir}/presets/

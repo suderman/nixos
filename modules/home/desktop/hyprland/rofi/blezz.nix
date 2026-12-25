@@ -66,7 +66,7 @@ in {
     actReload(d, Mute, mediactl mute, audio-volume-muted)
     actReload(p, Play/Pause, mediactl play, media-playback-start)
     actReload(f, Forward Play, mediactl forward, media-skip-forward)
-    actReload(r, Reverse Play, mediactl reverse, media-skip-backward)
+    actReload(r, Reverse Play, mediactl rewind, media-skip-backward)
     actReload(z, Brightness Down, mediactl dark, video-display)
     actReload(x, Brightness Up, mediactl light, video-display)
     actReload(c, Sunset toggle, mediactl sunset, weather-clear)

@@ -99,8 +99,8 @@
 
         # Delete/undelete spam with dm
         folder-hook . \
-          'macro index,pager D ":set confirmappend=no\n<save-message>+Spam\n:set confirmappend=yes\n" "Delete spam"'
-        folder-hook Spam \
+          'macro index,pager D ":set confirmappend=no\n<save-message>+Junk\n:set confirmappend=yes\n" "Delete spam"'
+        folder-hook Junk \
           'macro index,pager D ":set confirmappend=no\n<save-message>+Inbox\n:set confirmappend=yes\n" "Not spam"'
 
         # Jump to mailbox with gi ga gd gs gm gt
@@ -108,7 +108,7 @@
         macro index,pager ga "<change-folder>+Archive\n" "Go to Archive"
         macro index,pager gd "<change-folder>+Drafts\n" "Go to Drafts"
         macro index,pager gs "<change-folder>+Sent\n" "Go to Sent"
-        macro index,pager gS "<change-folder>+Spam\n" "Go to Spam"
+        macro index,pager gS "<change-folder>+Junk\n" "Go to Spam"
         macro index,pager gt "<change-folder>+Trash\n" "Go to Trash"
 
         # List mailboxes with K

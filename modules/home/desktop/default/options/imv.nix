@@ -24,7 +24,7 @@ in {
           "<Shift+B>" = "next";
           "<space>" = "next";
           "<bracketright>" = "next";
-          "<right>" = "prev";
+          "<right>" = "next";
 
           b = "prev";
           "<Shift+F>" = "prev";

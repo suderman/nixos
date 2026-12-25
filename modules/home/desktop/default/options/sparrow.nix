@@ -27,7 +27,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    home.packages = [pkgs.sparrow];
+    home.packages = [cfg.package];
 
     xdg.desktopEntries = let
       sparrow-desktop-wrapper = perSystem.self.mkScript {

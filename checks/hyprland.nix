@@ -11,6 +11,7 @@
     ["pow" "jon"]
     ["cog" "jon"]
     ["cog" "ness"]
+    ["bot" "jon"]
     ["sim" "jon"]
   ];
   renderProfile = profile: let

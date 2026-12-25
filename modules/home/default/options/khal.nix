@@ -8,7 +8,7 @@
   cfg = config.programs.khal;
   inherit (lib) mkIf;
 
-  # Wrapper to redirect warnings to log file, default command is interactive
+  # Wrapper to redirect warnings to log file, default command is list
   khal-wrapper = pkgs.self.mkScript {
     name = "khal";
     text =

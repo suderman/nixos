@@ -51,7 +51,7 @@ in {
       };
 
       timers.mpd-url-update = {
-        Unit.Description = "mpc-url update";
+        Unit.Description = "mpd-url update";
         Install.WantedBy = ["timers.target"];
         Timer = {
           OnCalendar = "*-*-* 0/2:00:00"; # Every 2 hours

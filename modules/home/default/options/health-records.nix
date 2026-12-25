@@ -75,7 +75,7 @@ in {
                 curl --fail --silent --max-time 1 http://127.0.0.1:9222/json/version >/dev/null
               }
               if ! cdp_ready; then
-                ${lib.getExe' osConfig.programs.hyprland.package "hyprctl"} dispatch 'hl.dsp.exec_cmd("chromium-agent --no-startup-window")'
+                ${lib.getExe' osConfig.programs.hyprland.package "hyprctl"} dispatch 'hl.dsp.exec_cmd("chromium-agent --no-startup-window")' || true
                 for _ in {1..40}; do
                   cdp_ready && break
                   sleep 0.25
