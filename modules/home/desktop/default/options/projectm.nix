@@ -38,8 +38,9 @@ in {
       lib.hm.dag.entryAfter ["writeBoundary"]
       # bash
       ''
-        $DRY_RUN_CMD mkdir -p "$(dirname ${file})"
-        [[ -e ${file} ]] || $DRY_RUN_CMD cat ${properties} >${file}
+        if [[ ! -e ${lib.escapeShellArg file} ]]; then
+          run install -Dm0644 ${properties} ${lib.escapeShellArg file}
+        fi
       '';
   };
 }

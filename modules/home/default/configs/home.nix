@@ -32,9 +32,6 @@ in {
     '';
   };
 
-  # ---------------------------------------------------------------------------
-  # User Configuration
-  # ---------------------------------------------------------------------------
   config = {
     home.uid = lib.mkDefault (osConfig.users.users.${config.home.username}.uid or null);
 
@@ -56,27 +53,27 @@ in {
       git = "${pkgs.git}/bin/git";
     in
       mkIf (config.home.localStorePath != []) {
-        localStoreRemove = lib.hm.dag.entryBefore ["checkLinkTargets"] ''rm -rf "${store}"'';
+        # Home Manager checks existing links before replacing them.
+        localStoreRemove = lib.hm.dag.entryBefore ["checkLinkTargets"] ''run rm -rf "${store}"'';
         localStore =
           lib.hm.dag.entryAfter ["linkGeneration"]
           # bash
           ''
-            mkdir -p "${store}"
-            for rel in ${lib.concatStringsSep " " config.home.localStorePath}; do
+            run mkdir -p "${store}"
+            for rel in ${lib.escapeShellArgs config.home.localStorePath}; do
               target="$HOME/$rel"
               if [ -L "$target" ]; then
                 # Convert relative path to a flat filename: replace / with -
-                writable="${store}/$(echo "$rel" | tr / -)"
-                cp -f "$(readlink -f "$target")" "$writable"
-                chmod -R u+w "$writable"
-                ln -sf "$writable" "$target"
-                echo "Redirected $target -> $writable"
+                writable="${store}/''${rel//\//-}"
+                run cp -fL "$target" "$writable"
+                run chmod u+w "$writable"
+                run ln -sfT "$writable" "$target"
               fi
             done
             # Create a repo here to ease tracking changes with git diff
-            ${git} -C "${store}" init
-            ${git} -C "${store}" add .
-            ${git} -C "${store}" commit -m "activation"
+            run ${git} -C "${store}" init
+            run ${git} -C "${store}" add .
+            run ${git} -C "${store}" commit -m "activation"
           '';
       };
   };

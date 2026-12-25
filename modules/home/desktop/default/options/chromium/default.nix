@@ -11,7 +11,7 @@
   inherit (lib) mkIf mkOption types;
   inherit (config.lib.keyd) mkClass;
   inherit (config.lib.chromium) switches;
-  inherit (perSystem.self) mkApplication mkScript;
+  inherit (perSystem.self) mkScript;
 
   # home-manager module expects this default directory
   dataDir = ".config/chromium";
@@ -101,55 +101,33 @@ in {
       # Symlink extensions from persistent storage
       services.crx = {
         Unit = {
-          Description = "Symlink chromium extentions";
+          Description = "Link Chromium extensions";
           StartLimitIntervalSec = 60;
           StartLimitBurst = 5;
         };
         Service = {
           Type = "oneshot";
-          ExecStart = "${mkScript (
+          ExecStart =
+            mkScript
             # bash
             ''
-              # Ensure external extensions directory exists
-              dir="${extDir}"
-              mkdir -p "$dir"
-
-              # Change dirctory and clear it out
-              cd "$dir"
-              rm -f *.json
-
-              # Enable nullglob
+              mkdir -p ${lib.escapeShellArg extDir}
+              cd ${lib.escapeShellArg extDir}
               shopt -s nullglob
-
-              # Symlink each extension's json here
-              symlink() {
-                for json in ${crxDir}/$1/*.json; do
-                  ln -sf $json .
+              rm -f -- *.json
+              for name in ${lib.escapeShellArgs extNames}; do
+                for json in ${lib.escapeShellArg crxDir}/"$name"/*.json; do
+                  ln -sf -- "$json" .
                 done
-              }
-
-              # External extensions
-            ''
-            + builtins.concatStringsSep "\n" (
-              map (name: "symlink ${name}") extNames
-            )
-            # bash
-            + ''
-
-
-              # Disable nullglob again
-              shopt -u nullglob
-            ''
-          )}";
-          Restart = "no";
-          RestartSec = 5;
+              done
+            '';
         };
         Install.WantedBy = ["default.target"];
       };
 
       # Watch persistent storage for updates
       paths.crx = {
-        Unit.Description = "Symlink chromium extentions";
+        Unit.Description = "Link Chromium extensions";
         Path = {
           PathChanged = "${crxDir}/last";
           Unit = "crx.service";

@@ -1,10 +1,4 @@
-# wallpaper
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   # Enable wallpaper service
   services.awww.enable = true;
 
@@ -12,18 +6,16 @@
   persist.storage.directories = [".cache/awww"];
 
   # Set a wallpaper (random if none specified)
-  home.packages = let
-    inherit (config.home) homeDirectory;
-    dir = "${homeDirectory}/profile/wallpapers/desktop";
-  in [
+  home.packages = [
     (pkgs.self.mkScript {
       name = "wallpaper";
-      text = toString [
-        "awww img"
-        "--transition-type=any"
-        "--transition-duration=1"
-        "\${1:-\$(find ${dir} -type f | shuf -n 1)}"
-      ];
+      path = [pkgs.findutils];
+      text =
+        # bash
+        ''
+          image="''${1:-$(find "$HOME/profile/wallpapers/desktop" -type f | shuf -n 1)}"
+          awww img --transition-type=any --transition-duration=1 "$image"
+        '';
     })
   ];
 
