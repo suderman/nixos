@@ -22,8 +22,7 @@ nixos add host
 - [`pow`](pow/) 2009 Mac Pro (at home) 👟
 - [`eve`](eve/) 2009 Mac Pro (at work) 🌒
 - [`dot`](dot/) Linode VPS for public web hosting
-- [`bot`](bot/) Dell OptiPlex 5080 Micro, June's always-on desktop (joining
-  the fleet) 🤖
+- [`bot`](bot/) Dell OptiPlex 5080 Micro, June's always-on desktop 🤖
 - [`cog`](cog/) Framework laptop ⚙
 - [`wit`](wit/) Thinkpad T480s laptop 💻
 - [`sim`](sim/) NixOS test VM

@@ -31,7 +31,6 @@
       pkgs.mesa-demos # provides glxinfo for checking OpenGL
     ];
 
-    # For newer NixOS versions (23.11+), use:
     hardware.graphics = {
       enable = true;
       enable32Bit = true;

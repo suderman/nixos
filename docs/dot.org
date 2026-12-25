@@ -16,8 +16,8 @@ on GPT, a 1 MiB BIOS boot partition, 1 GiB ext4 =/boot=, 2 GiB swap and Btrfs.
 
 The host imports =flake.nixosModules.default= and Jon's normal headless Home
 Manager configuration. Shared accounts, secrets, identities, terminal tools,
-snapshots and earlyoom apply. No desktop, NetworkManager, Blocky, Traefik, keyd
-or public application is enabled. DHCP runs on =eth0=; IPv6 SLAAC is enabled
+snapshots and earlyoom apply. No desktop, NetworkManager, Blocky, Traefik or
+keyd is enabled. The one public application is Boom Boom Baby, behind Caddy. DHCP runs on =eth0=; IPv6 SLAAC is enabled
 with privacy addresses disabled. Resolvers are =1.1.1.1= and =9.9.9.9=.
 IPv6 is provisional until provider tests. Do not publish an AAAA record before
 it works. No home subnet routes are accepted. Automatic upgrades, reboots and
@@ -623,12 +623,12 @@ Normal updates use the fleet deploy from Kit in =/etc/nixos=. Dot is a 1 GB Nano
 
 #+begin_src sh
 nix build .#nixosConfigurations.dot.config.system.build.toplevel --no-link
-nixos deploy  # choose dot; runs nixos-rebuild --target-host dot --sudo --ask-sudo-password --flake .#dot switch
+nixos deploy  # choose dot; builds here, copies the closure and switches over SSH
 #+end_src
 
-=nixos deploy= asks for Jon's sudo password on dot, so an agent prepares and builds the change, then hands this step to Jon, for example as =! nixos deploy= in a Claude Code session. =nixos-rebuild --target-host= builds on Kit and copies over plain =ssh://=. After switching, check failed units, Caddy, bbbscores and Tailscale, free space on =/nix= and the new generation.
+=nixos deploy= copies with =nix copy --no-check-sigs= and activates with dot's passwordless =nixos-rebuild --store-path=, so it asks for no password. After switching, check failed units, Caddy, bbbscores and Tailscale, free space on =/nix= and the new generation.
 
-Fallback for recovery, or when no sudo prompt is available: copy the closure as root and switch with =--store-path=. Copy over =ssh://=, never =ssh-ng://=. Dot sets =require-sigs=, and =nix copy= to an =ssh-ng://= store checks signatures and rejects paths built on Kit that no trusted key signed (seen 2026-11-26).
+Fallback for recovery: copy the closure as root and switch with =--store-path=. Copy over =ssh://=, not =ssh-ng://=. Dot sets =require-sigs=, and without =--no-check-sigs= =nix copy= to an =ssh-ng://= store checks signatures and rejects paths built on Kit that no trusted key signed (seen 2026-11-26).
 
 Operator: use the reviewed checkout, locked tools and host-key-checked transport.
 Build locally and copy the closure, then switch on the installed host:

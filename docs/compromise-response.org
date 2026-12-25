@@ -39,7 +39,7 @@ then store the new value with =agenix edit=:
 | =hosts/bot/users/jon/asana-org-token.age=        | Asana token                               |
 | =hosts/bot/users/jon/june-env.age=               | every credential inside                   |
 | =hosts/kit/users/jon/withings-sync.age=          | Withings credentials                      |
-| =modules/nixos/default/options/*/*.age=          | Forgejo, Gitea, FreshRSS, ISY             |
+| =modules/nixos/default/options/*/*.age=          | Cloudflare, Forgejo, FreshRSS, ISY        |
 
 =modules/home/users/jon/accounts/email-addresses.age= holds addresses, not
 credentials. Recheck this table against =git ls-files '*.age'=, excluding
@@ -55,10 +55,10 @@ credentials. Recheck this table against =git ls-files '*.age'=, excluding
    rotation with every host skipped, committing locally between steps:
 
    #+begin_src sh
-   skip=$(for host in $(ls hosts | grep -v iso); do printf -- '--skip %s ' "$host"; done)
+   skip=(); for host in $(ls hosts | grep -v iso); do skip+=(--skip "$host"); done
    nixos rotation prepare 0 && git commit -m prepare
-   nixos rotation switch $skip && git commit -m switch
-   nixos rotation finalize $skip && git commit -m finalize
+   nixos rotation switch "${skip[@]}" && git commit -m switch
+   nixos rotation finalize "${skip[@]}" && git commit -m finalize
    git reset --soft origin/main && git commit -m "Replace the fleet root"
    #+end_src
 

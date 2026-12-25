@@ -15,4 +15,4 @@
   </tr>
 </table>
 
-Wife's laptop powered by [Gnome](https://www.gnome.org/).
+Wife's laptop powered by [KDE Plasma](https://kde.org/plasma-desktop/).

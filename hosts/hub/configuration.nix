@@ -34,7 +34,7 @@
     ];
   };
 
-  # Serve CA cert on http://10.2.0.2:1234
+  # Serve CA cert on http://10.1.0.4:1234
   services.traefik.caPort = 1234;
 
   # Hub for monitoring other machines

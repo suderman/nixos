@@ -9,8 +9,8 @@ It mirrors incomplete Asana My Tasks into a dedicated Org file.
   service and timer.
 - `asana-org.py` contains the stdlib-only API client and Org renderer.
 
-Kit/Jon's concrete settings live in
-`hosts/kit/users/jon/asana-org.nix`. Keep host-specific workspace, Org path, and
+Jon's concrete settings on bot live in
+`hosts/bot/users/jon/asana-org.nix`. Keep host-specific workspace, Org path, and
 secret values out of this shared module.
 
 ## Behavior to preserve
@@ -77,8 +77,8 @@ PYTHONPYCACHEPREFIX=/tmp/asana-org-pycache python3 -m py_compile \
   modules/home/default/options/asana-org/asana-org.py
 nix fmt -- modules/home/default/options/asana-org/default.nix \
   modules/home/default/options/asana-org/asana-org.py \
-  hosts/kit/users/jon/asana-org.nix
-nix eval '.#nixosConfigurations.kit.config.system.build.toplevel.outPath'
+  hosts/bot/users/jon/asana-org.nix
+nix eval '.#nixosConfigurations.bot.config.system.build.toplevel.outPath'
 ```
 
 Git flakes omit untracked files, so mark new files with `git add -N` first. Do
