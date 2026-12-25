@@ -1,131 +1,70 @@
 #!/usr/bin/env bash
-echo -en "\0prompt\x1f\n"
+printf '\0prompt\x1f\n'
 
-# Prep dirs/files
-dir=$XDG_RUNTIME_DIR/sinks
-mkdir -p $dir
-echo "$(cat ~/.config/pulse/extra-sinks)" >$dir/extra
-cat ~/.config/pulse/hidden-sinks >$dir/hidden
-
-# Create a rofi-formatted option for a provided sink that appears nice
-named_sink() {
-  sink="${1-unknown}"
-
-  # Lookup sink name in case it already exists
-  name="$(pactl -f json list sinks | jq -r '
-    .[] | select(.name == "'$sink'") |
-    (.properties."device.description") as $device |
-    (.ports | map(select(.availability != "not available") | .description) | join(" / ")) as $ports |
-    "\($ports)\\t\($device)"
-  ')"
-
-  # Did we find a name?
-  if [[ -z $name ]]; then
-
-    # Try to get name from bluetoothctl (if paired)
-    if [[ $sink =~ ^bluez.* ]]; then
-      addr="$(echo $sink | tr _ : | awk -F. '{ print $2 }')"
-      name="$(bluetoothctl devices | grep $addr | awk '{ $1=""; $2=""; print $0 }' | xargs)"
-      [[ -z $name ]] && name="$addr"
-
-    # All else fails, try to pretty-up this unknown sink name
-    else
-      name="$(echo "$sink" |
-        sed -r 's/^(.+)_output.//' |
-        sed 's/.*/\L&/; s/[a-z]*/\u&/g' |
-        tr _ ' ')"
-
+bluez='^bluez_output\.(([[:xdigit:]]{2}_){5}[[:xdigit:]]{2})\.'
+if (($#)); then
+  sink=${ROFI_INFO-}
+  [[ -n $sink ]] || exit 0
+  if [[ $sink =~ $bluez ]]; then
+    addr=${BASH_REMATCH[1]//_/:}
+    if bluetoothctl info "$addr" >/dev/null 2>&1; then
+      bluetoothctl unblock "$addr" >/dev/null 2>&1 || true
+      # Retry once on timeout. A connected sink may already be usable.
+      bluetoothctl connect "$addr" >/dev/null 2>&1 || bluetoothctl connect "$addr" >/dev/null 2>&1 || true
     fi
   fi
 
-  echo -en $name
-}
-
-# Attempt to connect a sink to bluetooth where applicable
-connect_sink() {
-  sink="${1-unknown}"
-
-  # Only try to connect if sink is bluetooth
-  if [[ $sink =~ ^bluez.* ]]; then
-
-    # Get name from bluetoothctl (if paired)
-    addr="$(echo $sink | tr _ : | awk -F. '{ print $2 }')"
-
-    # If device is paired, attempt to connect (two times in case of timeout)
-    if [[ -n "$(bluetoothctl devices | grep $addr)" ]]; then
-      bluetoothctl unblock $addr >/dev/null 2>&1
-      bluetoothctl connect $addr >/dev/null 2>&1 || bluetoothctl connect $addr >/dev/null 2>&1
-    fi
-
-  fi
-}
-
-# List all sinks if no arguments provided
-if [ -z "${1-}" ]; then
-
-  # detected sinks saved to file
-  pactl -f json list sinks | jq -r '.[] |
-    select(.ports[].availability != "not available") |
-    (.properties."device.description") as $device |
-    (.ports | map(select(.availability != "not available") | .description) | join(" / ")) as $ports |
-    (if .name == "'$(pactl get-default-sink)'" then "audio-on" else "audio-ready" end) as $icon |
-    (.name) as $sink |
-    "\($ports)\\t\($device)\\0icon\\x1f\($icon)\\x1finfo\\x1f\($sink)"
-    ' | uniq >$dir/detected
-
-  # extra sinks added to copy of file
-  cat $dir/detected >$dir/appended
-  while read sink; do
-
-    # ensure this extra sink wasn't already detected
-    if [[ -z "$(grep $sink $dir/detected)" ]]; then
-
-      # Add the sink to the list, formatted nice for rofi
-      icon="audio-off"
-      echo -n "$(named_sink $sink)\\0icon\\x1f${icon}\\x1finfo\\x1f${sink}" >>$dir/appended
-
-    fi
-  done <$dir/extra
-
-  # output sinks, filtering any sinks to be hidden
-  filter="$(sed -z s/.$// $dir/hidden | tr '\n' '|')"
-
-  # if there are no hidden sinks to filter, just output appended
-  if [[ -z $filter ]]; then
-    echo -en "$(cat $dir/appended)"
-
-  # if there are, filter with grep
-  else
-    echo -en "$(grep -vE "${filter}" $dir/appended)"
-  fi
-
-# If there is an argument, change to the selected sink
-else
-
-  # get sink id from info
-  sink="$(echo ${ROFI_INFO-unknown})"
-
-  # connect sink if required (bluetooth)
-  connect_sink "$sink"
-
-  # update default sink
-  pactl set-default-sink "$sink" 2>/dev/null && connected=yes || connected=no
-
-  # check if successful
-  if [[ $connected == "yes" ]]; then
-
-    # move everything to this sink
-    declare i
-    pactl list short sink-inputs | awk '{print $1}' | while read -r i; do
-      pactl move-sink-input "$i" "$sink"
+  if pactl set-default-sink "$sink" 2>/dev/null; then
+    # Streams can disappear between listing and moving them.
+    pactl list short sink-inputs | while read -r id _; do
+      pactl move-sink-input "$id" "$sink" || true
     done
-
-    # verify new default sink
-    coproc hyprctl notify 1 3000 0 "  $(named_sink $sink)" 2>&1
-
-  # failed to connect to sink
+    hyprctl notify 1 3000 0 "  $1" >/dev/null
   else
-    coproc hyprctl notify 3 3000 0 "  $(named_sink $sink)" 2>&1
+    hyprctl notify 3 3000 0 "  $1" >/dev/null
   fi
-
+  exit
 fi
+
+pulse="${XDG_CONFIG_HOME:-$HOME/.config}/pulse"
+default=$(pactl get-default-sink || true)
+declare -A skip=()
+mapfile -t hidden <"$pulse/hidden-sinks"
+for sink in "${hidden[@]}"; do
+  [[ -z $sink ]] || skip[$sink]=1
+done
+
+# One row per sink, including virtual outputs with no physical ports.
+sinks=$(pactl -f json list sinks)
+while IFS= read -rd '' sink && IFS= read -rd '' label; do
+  [[ -v skip[$sink] ]] && continue
+  skip[$sink]=1
+  icon=audio-ready
+  [[ $sink == "$default" ]] && icon=audio-on
+  printf '%s\0icon\x1f%s\x1finfo\x1f%s\n' "$label" "$icon" "$sink"
+done < <(jq --raw-output0 '
+  .[] | (.ports // []) as $ports |
+  [$ports[] | select(.availability != "not available") | .description] as $active |
+  select($ports == [] or $active != []) |
+  .name, ([$active | join(" / ") | select(length > 0)] + [.properties."device.description" // .description // .name] | join("\t") | gsub("[\r\n]"; " "))
+' <<<"$sinks")
+
+# Saved Bluetooth outputs remain selectable when disconnected.
+mapfile -t extra <"$pulse/extra-sinks"
+if ((${#extra[@]})); then
+  devices=$(bluetoothctl devices 2>/dev/null || true)
+fi
+for sink in "${extra[@]}"; do
+  [[ -z $sink || -v skip[$sink] ]] && continue
+  skip[$sink]=1
+  label=${sink#*_output.}
+  label=${label//_/ }
+  if [[ $sink =~ $bluez ]]; then
+    addr=${BASH_REMATCH[1]//_/:}
+    label=$addr
+    while read -r _ mac name; do
+      [[ $mac != "$addr" ]] || label=$name
+    done <<<"$devices"
+  fi
+  printf '%s\0icon\x1faudio-off\x1finfo\x1f%s\n' "$label" "$sink"
+done

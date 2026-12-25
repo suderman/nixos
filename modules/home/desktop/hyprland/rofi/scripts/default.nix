@@ -15,12 +15,8 @@
   path = with pkgs; [
     bluez # bluetoothctl
     cliphist # clipboard
-    gawk # awk
-    gettext # envsubst
-    gnugrep # grep
-    gnused # sed
     jq
-    procps # pidof kill
+    procps # pgrep
     pulseaudio # pactl
   ];
 in {

@@ -31,7 +31,10 @@ in {
 
     wayland.windowManager.hyprland = optionalAttrs (options.wayland.windowManager.hyprland ? lua) {
       lua.features.bluetuith = ''
-        util.exec("SHIFT + XF86AudioMedia", "export addr=$(bluetoothctl devices | rofi-toggle -dmenu | cut -d' ' -f2); bluetoothctl unblock $addr; bluetoothctl connect $addr")
+        util.exec("SHIFT + XF86AudioMedia", [[
+          addr=$(bluetoothctl devices | rofi-toggle -dmenu -no-custom | cut -d' ' -f2)
+          [ -n "$addr" ] && bluetoothctl unblock "$addr" && bluetoothctl connect "$addr"
+        ]])
       '';
     };
   };
