@@ -16,6 +16,7 @@ perSystem.self.mkScript {
     pkgs.inetutils
     pkgs.iptables
     pkgs.netcat
+    pkgs.smenu
   ];
 
   # Derivation scheme of the fleet root

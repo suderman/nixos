@@ -81,6 +81,6 @@
     If you need a wireless connection, type `wifi`.
     To detect hardware, type `nixos detect hardware`.
     To detect disks, type `nixos detect disks`.
-    To run installer script, type `installer`.
+    To run installer script, type `sudo installer`.
   '';
 }

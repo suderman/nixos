@@ -50,7 +50,8 @@ main() {
   # Receive the host age identity
   set_hostkey "$hostdir" "/mnt/$storage"
 
-  # Persist hostename and save copy of repo
+  # Persist hostname and save copy of repo
+  mkdir -p "/mnt/$storage/etc"
   echo "$hostname" >/mnt/$storage/etc/hostname
   rsync -a --delete --chown=1000:100 /etc/nixos/ /mnt/$storage/etc/nixos/
 

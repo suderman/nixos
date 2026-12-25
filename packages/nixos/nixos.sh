@@ -79,8 +79,11 @@ Usage: nixos [COMMAND]
   rotation          Rotate the fleet root (see docs/seed-rotation.org)
     status          Show the phase and each host's readiness
     prepare INDEX   Stage the next root and identities beside the current ones
+    push [HOST...]  Send each host its next age identity
     switch          Select the next identities once every host is prepared
     finalize        Promote the next identities once every host booted them
+    retire [HOST...]
+                    Delete old identities once every host runs the final generation
     back            Step back one phase
                     switch and finalize accept --skip HOST for offline hosts
   add               Add a NixOS host or user
@@ -528,8 +531,9 @@ nixos_activate() {
     gum_show "sudo /run/current-system/bin/switch-to-configuration $operation"
     sudo /run/current-system/bin/switch-to-configuration "$operation"
   else
-    gum_show "ssh $host 'sudo /run/current-system/bin/switch-to-configuration $operation'"
-    ssh "$host" "sudo /run/current-system/bin/switch-to-configuration $operation"
+    gum_show "ssh -t $host 'sudo /run/current-system/bin/switch-to-configuration $operation'"
+    # Only nixos-rebuild is passwordless, so sudo needs a terminal to ask.
+    ssh -t "$host" "sudo /run/current-system/bin/switch-to-configuration $operation"
   fi
 
 }
@@ -797,7 +801,6 @@ nixos_add_host() {
 # ---------------------------------------------------------------------
 # GENERATE
 # ---------------------------------------------------------------------
-# Write public identities for every host and user derived from a fleet root.
 # Write every public identity derived from ROOT for SCHEME, with SUFFIX
 # (.next during a rotation). `derive files` names the files.
 nixos_write_identities() {
@@ -1108,7 +1111,6 @@ nixos_sim() {
     [[ -e $sim_disks/disk$n.img ]] || nix run nixpkgs#qemu-img create -f qcow2 "$sim_disks/disk$n.img" 100G
   done
 
-  echo iiiiiii
   case "${1:-help}" in
   up | u)
     nixos_sim_up "${2:-disk}"
