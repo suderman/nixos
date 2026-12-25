@@ -27,12 +27,7 @@ in {
         admins;
     };
 
-    services.mysqlBackup = {
-      enable = true;
-      location = cfg.dataDir;
-    };
-
-    # Persist data between reboots
+    # Persist data between reboots; btrbk snapshots it with the rest of storage
     persist.storage.directories = [cfg.dataDir];
   };
 }

@@ -2,7 +2,6 @@
 {
   config,
   lib,
-  flake,
   ...
 }: let
   cfg = config.services.tiddlywiki;
@@ -20,9 +19,6 @@ in {
   };
 
   config = mkIf cfg.enable {
-    # Add admins to the tiddlywiki group
-    users.users = flake.lib.extraGroups (flake.lib.sudoers flake.users) ["tiddlywiki"];
-
     services.tiddlywiki.listenOptions = {inherit (cfg) port;};
 
     # Persist data

@@ -118,7 +118,7 @@ in {
     };
 
     # Create read-only user on Unifi controller named "unpoller" and then run this command:
-    # sudo bash -c "echo p0llth3ml0gs > /var/lib/unifi/unpoller"
+    # sudo bash -c "echo PASSWORD > /var/lib/unifi/unpoller"
     services.prometheus = {
       exporters.unpoller = {
         enable = true;

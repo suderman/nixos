@@ -23,7 +23,6 @@ in {
     services.udev.extraRules = ''
       # Automount Garmin device when detected
       ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="${idVendor}", ATTR{idProduct}=="${idProduct}", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="garmin-mount.service"
-      ACTION=="remove", SUBSYSTEM=="usb", ATTR{idVendor}=="${idVendor}", ATTR{idProduct}=="${idProduct}", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="garmin-unmount.service"
     '';
 
     systemd.user.services.garmin-mount = {
@@ -72,22 +71,6 @@ in {
 
           # No watch at login is normal; a later udev start can try again.
           echo "No Garmin device listed; skipping mount after discovery retries."
-        '';
-    };
-
-    systemd.user.services.garmin-unmount = {
-      description = "Unmount Garmin device via GVFS (gio)";
-      serviceConfig.Type = "oneshot";
-      path = with pkgs; [coreutils gawk glib];
-      script =
-        # bash
-        ''
-          # GVFS may have already dropped the device by the time udev fires.
-          listing="$(gio mount -li)"
-          uri="$(awk '${findDevice}' <<< "$listing")"
-          if [ -n "$uri" ]; then
-            gio mount -u "$uri"
-          fi
         '';
     };
   };

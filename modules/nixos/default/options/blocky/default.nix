@@ -113,11 +113,11 @@ in {
           download() {
             local file="${cfg.dataDir}/''${1}.txt"
             local url="''${2}"
-            curl -sl ''${url} > ''${file}.tmp
-            if [[ -s ''${file}.tmp ]]; then
-              mv ''${file}.tmp $file
+            if curl -fsSL "$url" -o "$file.tmp" && [[ -s "$file.tmp" ]]; then
+              mv "$file.tmp" "$file"
             else
-              rm ''${file}.tmp
+              echo "Keeping the existing $1 list" >&2
+              rm -f "$file.tmp"
             fi
           }
 

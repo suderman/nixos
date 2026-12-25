@@ -51,7 +51,7 @@ in {
           # bash
           ''
             # If we are debugging, enable trace
-            if [ "''${DEBUG,,}" = "true" ]; then
+            if [ "''${DEBUG:-}" = "true" ]; then
               set -x
             fi
 
@@ -68,10 +68,7 @@ in {
             function setPref {
               local key="$1"
               local value="$2"
-
-              count="$(grep -c "$key" "$prefFile")"
-              count=$(($count + 0))
-              if [[ $count > 0 ]]; then
+              if grep -q "$key" "$prefFile"; then
                 sed -i -E "s/$key=\"([^\"]*)\"/$key=\"$value\"/" "$prefFile"
               else
                 sed -i -E "s/\/>/ $key=\"$value\"\/>/" "$prefFile"
@@ -80,7 +77,7 @@ in {
 
             prefFile="/var/lib/plex/Plex Media Server/Preferences.xml"
 
-            PLEX_CLAIM="$1"
+            PLEX_CLAIM="''${1:-}"
             if [ -z "$PLEX_CLAIM" ]; then
               echo "Missing argument from https://www.plex.tv/claim/"
               exit 1
@@ -120,7 +117,7 @@ in {
             if [ ! -z "$PLEX_CLAIM" ] && [ -z "$token" ]; then
               echo "Attempting to obtain server token from claim token"
               loginInfo="$(curl -X POST \
-                    -H 'X-Plex-Client-Identifier: $clientId \
+                    -H "X-Plex-Client-Identifier: $clientId" \
                     -H 'X-Plex-Product: Plex Media Server'\
                     -H 'X-Plex-Version: 1.1' \
                     -H 'X-Plex-Provides: server' \
