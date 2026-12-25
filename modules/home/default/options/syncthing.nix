@@ -75,14 +75,29 @@ in {
           ignorePerms = folder.path == "pictures";
         })
         syncFolders;
-
-      # Unique listen ports per user on host
-      settings.listenAddresses = [
-        "tcp://0.0.0.0:${toPort syncPort}"
-        "quic://0.0.0.0:${toPort syncPort}"
-        "dynamic+https://relays.syncthing.net/endpoint"
-      ];
     };
+
+    # Home Manager PUTs settings.options, resetting unrelated Web UI choices.
+    # Reuse syncthing-init's authenticated headers to patch only the listeners.
+    systemd.user.services.syncthing-init.Service.ExecStartPost = lib.escapeShellArgs [
+      "${pkgs.curl}/bin/curl"
+      "--fail-with-body"
+      "--silent"
+      "--show-error"
+      "--header"
+      "@%t/syncthing-init/headers"
+      "--request"
+      "PATCH"
+      "--json"
+      (builtins.toJSON {
+        listenAddresses = [
+          "tcp://0.0.0.0:${toPort syncPort}"
+          "quic://0.0.0.0:${toPort syncPort}"
+          "dynamic+https://relays.syncthing.net/endpoint"
+        ];
+      })
+      "http://${cfg.guiAddress}/rest/config/options"
+    ];
 
     # Update flags for v2 in unstable
     systemd.user.services.syncthing.Service.ExecStart = let
@@ -116,10 +131,10 @@ in {
                 ignoreFile
               ];
         in ''
-          $DRY_RUN_CMD ${pkgs.coreutils}/bin/install -Dm0644 \
+          run ${pkgs.coreutils}/bin/install -Dm0644 \
             ${lib.escapeShellArg source} \
             ${lib.escapeShellArg "${target}.tmp"}
-          $DRY_RUN_CMD ${pkgs.coreutils}/bin/mv -fT \
+          run ${pkgs.coreutils}/bin/mv -fT \
             ${lib.escapeShellArg "${target}.tmp"} \
             ${lib.escapeShellArg target}
         '')

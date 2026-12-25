@@ -10,22 +10,12 @@
   webguiPort = 8384; # tcp
   discoveryPort = 21027; # udp
 
-  # find all home-manager users with syncthing enabled
   users = flake.lib.filterUsers config (user: user.services.syncthing.enable);
+  ports = base: map (user: base + user.home.portOffset) users;
 in {
-  networking.firewall = let
-    # [ 0 1 2 ... ]
-    portOffsets = map (user: user.home.portOffset) users;
-
-    # [ 22000 22001 22002 ... ]
-    syncPorts = map (portOffset: syncPort + portOffset) portOffsets;
-
-    # [ 8384 8385 8386 ... ]
-    webguiPorts = map (portOffset: webguiPort + portOffset) portOffsets;
-    # Open firewall for user syncthing service
-  in {
-    allowedTCPPorts = syncPorts ++ webguiPorts;
-    allowedUDPPorts = syncPorts ++ [discoveryPort];
+  networking.firewall = lib.mkIf (users != []) {
+    allowedTCPPorts = ports syncPort ++ ports webguiPort;
+    allowedUDPPorts = ports syncPort ++ [discoveryPort];
   };
 
   # Enable reverse proxy { "syncthing-jon" = "http://cog:8384"; }
