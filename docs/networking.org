@@ -119,8 +119,7 @@ This repo uses two certificate paths:
 - internal hostnames get certs signed by the custom CA in =zones/ca.crt=
 - external hostnames get Let's Encrypt certs via Cloudflare DNS challenge
 
-=modules/nixos/default/options/traefik/default.nix= generates internal certs in
-an activation script using the decrypted CA key from agenix.
+=traefik-certs.service= generates internal certificates after the persistent data directory mounts and before Traefik starts. It uses the CA key that agenix decrypts. The unit lives in [[file:../modules/nixos/default/options/traefik/default.nix][the Traefik module]].
 
 The intended internal HTTPS model is:
 

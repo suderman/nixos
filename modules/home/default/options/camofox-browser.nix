@@ -195,6 +195,9 @@ in {
   };
 
   config = lib.mkIf camofoxEnabled {
+    # Traefik must use the same per-profile ports as the user services.
+    lib.camofox = {inherit vncPortFor helperPortFor;};
+
     persist.storage.directories = [
       {
         directory = cfg.dataDir;
