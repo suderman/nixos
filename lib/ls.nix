@@ -1,79 +1,41 @@
-# List directories and files that can be imported by nix
-# ls ./modules;
-# ls { path = ./modules; dirsWith = [ "default.nix" "configuration.nix" ]; filesExcept = [ "default.nix" ]; asPath = true; };
+# List importable modules, directories first. With asPath = false, return
+# directory names and filenames instead of paths to the matching files.
 {lib, ...}: x: let
-  inherit (builtins) attrNames concatMap elem filter isAttrs isPath pathExists readDir;
-  inherit (lib) filterAttrs hasPrefix hasSuffix removeSuffix unique;
-
-  # Return list of directory names (with default.nix) inside path
-  dirNames = path: dirsWith: dirsExcept: asPath: let
-    dirs = attrNames (filterAttrs (n: v: v == "directory") (readDir path));
-    isAllowed = name: !elem name dirsExcept; # default filters out dirs named "user"
-    isVisible = name: (!hasPrefix "." name);
-    dirsWithFiles = dirs: concatMap (dir: concatMap (file: ["${dir}/${file}"]) dirsWith) dirs;
-    isValid = dirFile: pathExists "${path}/${dirFile}";
-    format = paths:
-      map (dirFile: (
-        if (asPath == true)
-        then path + "/${dirFile}"
-        else dirOf dirFile
-      ))
-      paths;
-  in
-    format (filter isValid (dirsWithFiles (filter isVisible (filter isAllowed dirs))));
-
-  # Return list of filenames (ending in .nix) inside path
-  fileNames = path: filesExcept: asPath: let
-    files = attrNames (filterAttrs (n: v: v == "regular") (readDir path));
-    isVisible = name: (!hasPrefix "." name);
-    isNix = name: (hasSuffix ".nix" name);
-    isAllowed = name: !elem name filesExcept;
-    format = paths:
-      map (file: (
-        if (asPath == true)
-        then path + "/${file}"
-        else file
-      ))
-      paths;
-  in
-    format (filter isAllowed (filter isNix (filter isVisible files)));
-
-  # Shortcut to pass path directly with default options
-  fromPath = path: fromAttrs {inherit path;};
-
-  # Return list of directory/file names if asPath is false, otherwise list of absolute paths
-  fromAttrs = {
+  inherit (builtins) attrNames concatMap elem filter pathExists;
+  list = {
     path,
     dirsWith ? ["default.nix"],
     dirsExcept ? ["user"],
     filesExcept ? ["flake.nix" "default.nix" "configuration.nix" "home-configuration.nix"],
     asPath ? true,
-  }:
-    unique
-    (
-      if ! pathExists path
-      then []
-      else # If path doesn't exist, return an empty list
-        (
-          if hasSuffix ".nix" path
-          then [path]
-          else # If path is a nix file, return that path in a list
-            (
-              if dirsWith == false
-              then []
-              else (dirNames path dirsWith dirsExcept asPath)
-            )
-            ++ # No subdirs if dirsWith is false,
-            (
-              if filesExcept == false
-              then []
-              else (fileNames path filesExcept asPath)
-            ) # No files if filesExcept is false
-        )
-    );
+  }: let
+    entries = builtins.readDir path;
+    visible = filter (name: !lib.hasPrefix "." name) (attrNames entries);
+    dirs = filter (name: entries.${name} == "directory" && !elem name dirsExcept) visible;
+    files = filter (name: entries.${name} == "regular" && lib.hasSuffix ".nix" name && !elem name filesExcept) visible;
+    matches = dir:
+      map (file:
+        if asPath
+        then path + "/${dir}/${file}"
+        else dir)
+      (filter (file: pathExists (path + "/${dir}/${file}")) dirsWith);
+  in
+    if !pathExists path
+    then []
+    else if lib.hasSuffix ".nix" path
+    then [path]
+    else
+      lib.unique (
+        lib.optionals (dirsWith != false) (concatMap matches dirs)
+        ++ lib.optionals (filesExcept != false) (map (file:
+          if asPath
+          then path + "/${file}"
+          else file)
+        files)
+      );
 in
-  if (isPath x)
-  then (fromPath x)
-  else if (isAttrs x)
-  then (fromAttrs x)
+  if builtins.isPath x
+  then list {path = x;}
+  else if builtins.isAttrs x
+  then list x
   else []
