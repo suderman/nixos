@@ -59,8 +59,9 @@ in {
     in {
       Unit = {
         Description = "Generate Hermes dotenv";
-        Requires = lib.optionals (cfg.apiKeys != null) ["agenix.service"];
+        Wants = lib.optionals (cfg.apiKeys != null) ["agenix.service"];
         After = lib.optionals (cfg.apiKeys != null) ["agenix.service"];
+        X-Restart-Triggers = lib.optional (cfg.apiKeys != null) "${cfg.apiKeys}";
       };
       Service = {
         Type = "oneshot";

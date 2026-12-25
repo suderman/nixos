@@ -55,8 +55,9 @@ in {
     in {
       Unit = {
         Description = "Generate nf .env";
-        Requires = lib.mkIf (cfg.apiKeys != null) ["agenix.service"];
+        Wants = lib.mkIf (cfg.apiKeys != null) ["agenix.service"];
         After = lib.mkIf (cfg.apiKeys != null) ["agenix.service"];
+        X-Restart-Triggers = lib.optional (cfg.apiKeys != null) "${cfg.apiKeys}";
       };
 
       Service = {
@@ -68,11 +69,7 @@ in {
             # sh
             ''
               mkdir -p "${nfDir}"
-              if [ -r "${nfEnv}" ]; then
-                rm -f "${nfDir}/.env"
-                cat "${nfEnv}" >"${nfDir}/.env"
-              fi
-              chmod 600 "${nfDir}/.env"
+              install -m 600 "${nfEnv}" "${nfDir}/.env"
             '';
         };
       };

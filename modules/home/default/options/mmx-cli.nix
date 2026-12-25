@@ -89,8 +89,9 @@ in {
     systemd.user.services.mmx-cli-config = lib.mkIf (cfg.apiKeys != null) {
       Unit = {
         Description = "Generate mmx-cli config from agenix secret";
-        Requires = ["agenix.service"];
+        Wants = ["agenix.service"];
         After = ["agenix.service"];
+        X-Restart-Triggers = ["${cfg.apiKeys}"];
       };
 
       Service = {

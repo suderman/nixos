@@ -82,8 +82,9 @@ in {
     systemd.user.services.tea-token-config = lib.mkIf (cfg.token != null) {
       Unit = {
         Description = "Generate Tea/Gitea CLI token config";
-        Requires = ["agenix.service"];
+        Wants = ["agenix.service"];
         After = ["agenix.service"];
+        X-Restart-Triggers = ["${cfg.token}"];
       };
 
       Service = {

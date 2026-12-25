@@ -32,8 +32,9 @@ in {
     systemd.user.services.gh-token-config = lib.mkIf (cfg.token != null) {
       Unit = {
         Description = "Generate GitHub CLI token config";
-        Requires = ["agenix.service"];
+        Wants = ["agenix.service"];
         After = ["agenix.service"];
+        X-Restart-Triggers = ["${cfg.token}"];
       };
 
       Service = {

@@ -46,7 +46,7 @@ in {
     systemd.user.services.claude-code-env = lib.mkIf (juneOwns && cfg.apiKeys != null) {
       Unit = {
         Description = "Place June's Claude account tokens";
-        Requires = ["agenix.service"];
+        Wants = ["agenix.service"];
         After = ["agenix.service"];
         X-Restart-Triggers = ["${cfg.apiKeys}"];
       };

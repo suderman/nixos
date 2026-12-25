@@ -59,7 +59,7 @@ in {
       services.asana-org = {
         Unit = {
           Description = "Mirror Asana My Tasks into Org";
-          Requires = ["agenix.service"];
+          Wants = ["agenix.service"];
           After = ["agenix.service"];
         };
         Service = {

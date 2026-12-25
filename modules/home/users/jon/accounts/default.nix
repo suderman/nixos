@@ -15,19 +15,19 @@
     age.secrets.gmail.rekeyFile = ./password-gmail.age;
     age.secrets.icloud.rekeyFile = ./password-icloud.age;
 
-    # vdirsyncer needs agenix service to have already run
+    # These need agenix to have run. Wants, not Requires: a changed secret
+    # restarts agenix, which would stop them without starting them again.
     systemd.user.services.vdirsyncer.Unit = {
-      Requires = ["agenix.service"];
+      Wants = ["agenix.service"];
       After = ["agenix.service"];
     };
 
-    # imapnotify needs agenix service to have already run
     systemd.user.services.imapnotify-suderman.Unit = {
-      Requires = ["agenix.service"];
+      Wants = ["agenix.service"];
       After = ["agenix.service"];
     };
     systemd.user.services.imapnotify-nonfiction.Unit = {
-      Requires = ["agenix.service"];
+      Wants = ["agenix.service"];
       After = ["agenix.service"];
     };
   };

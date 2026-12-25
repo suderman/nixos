@@ -107,8 +107,9 @@ in {
     systemd.user.services.neomutt-alternates = {
       Unit = {
         Description = "Generate NeoMutt alternates from agenix secret";
-        Requires = ["agenix.service"];
+        Wants = ["agenix.service"];
         After = ["agenix.service"];
+        X-Restart-Triggers = ["${config.age.secrets.addresses.rekeyFile}"];
       };
 
       Service = {

@@ -17,8 +17,9 @@ in {
     systemd.user.services.pi-coding-agent-env = lib.mkIf (cfg.apiKeys != null) {
       Unit = {
         Description = "Generate pi-coding-agent .env";
-        Requires = ["agenix.service"];
+        Wants = ["agenix.service"];
         After = ["agenix.service"];
+        X-Restart-Triggers = ["${cfg.apiKeys}"];
       };
 
       Service = let

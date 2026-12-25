@@ -112,8 +112,9 @@ in {
     in {
       Unit = {
         Description = "Generate OpenCode .env";
-        Requires = lib.mkIf (cfg.apiKeys != null) ["agenix.service"];
+        Wants = lib.mkIf (cfg.apiKeys != null) ["agenix.service"];
         After = lib.mkIf (cfg.apiKeys != null) ["agenix.service"];
+        X-Restart-Triggers = lib.optional (cfg.apiKeys != null) "${cfg.apiKeys}";
       };
 
       Service = {
@@ -156,8 +157,8 @@ in {
       Unit = {
         Description = "OpenCode Server";
         After = ["network-online.target" "opencode-env.service"];
-        Requires = ["opencode-env.service"];
-        Wants = ["network-online.target"];
+        Wants = ["network-online.target" "opencode-env.service"];
+        X-Restart-Triggers = lib.optional (cfg.apiKeys != null) "${cfg.apiKeys}"; # reads .env only at start
       };
 
       Service = {
