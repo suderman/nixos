@@ -8,7 +8,6 @@
 }: let
   cfg = config.services.jellyfin;
   inherit (lib) mkIf mkOption types;
-  inherit (config.services.traefik.lib) mkHostName;
 in {
   options.services.jellyfin = {
     name = mkOption {
@@ -34,16 +33,7 @@ in {
 
     services.traefik = {
       enable = true;
-      proxy = let
-        route = {
-          hostName = mkHostName cfg.name;
-          url = "http://127.0.0.1:${toString cfg.port}";
-          public = false;
-        };
-      in {
-        jellyfin-websecure = route;
-        jellyfin-web = route // {tls = false;};
-      };
+      proxy.${cfg.name} = "http://127.0.0.1:${toString cfg.port}";
     };
 
     # Persist data between reboots

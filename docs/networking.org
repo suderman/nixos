@@ -89,7 +89,6 @@ Traefik treats a hostname as internal if it:
 
 - is the current host name
 - ends with =.<current-host>=
-- ends with =.${flake.networking.domainName}=
 - or is explicitly listed in =services.traefik.extraInternalHostNames=
 
 Otherwise it is treated as external.
@@ -100,6 +99,7 @@ Otherwise it is treated as external.
 - =local= is an IP allowlist for local, RFC1918, docker, and Tailscale ranges
 - public hostnames do not get that middleware by default
 - external hostnames default to public unless explicitly overridden
+- names ending with =.${flake.networking.domainName}= are external but default to private
 
 *** Helper API
 

@@ -29,6 +29,7 @@ in {
             value = {
               entrypoints = "websecure";
               tls = true;
+              middlewares = ["local"];
               rule = "HostRegexp(`^[^.]+\\.${username}\\.${hostName}$`)";
               service = "user-${username}";
             };

@@ -26,8 +26,10 @@
     hostName
     != cfg.hostName
     && ! lib.hasSuffix ".${cfg.hostName}" hostName
-    && ! lib.hasSuffix ".${cfg.domainName}" hostName
     && ! builtins.elem hostName cfg.extraInternalHostNames;
+
+  # Names under the fleet domain use Let's Encrypt but stay private unless marked public.
+  publicByDefault = hostName: isExternal hostName && ! lib.hasSuffix ".${cfg.domainName}" hostName;
 
   mkHostNames = {
     public ? null,
@@ -77,7 +79,7 @@
     proxy = proxyAttrs value;
     hostName = proxy.hostName or (mkHostName name);
     external = isExternal hostName;
-    public = lib.defaultTo external (proxy.public or null);
+    public = lib.defaultTo (publicByDefault hostName) (proxy.public or null);
     tls =
       if (proxy.tls or null) != null
       then proxy.tls
@@ -119,7 +121,7 @@
       router = "--label=traefik.http.routers.${id}";
       server = "--label=traefik.http.services.${id}.loadbalancer.server";
       external = isExternal hostName;
-      isPublic = lib.defaultTo external public;
+      isPublic = lib.defaultTo (publicByDefault hostName) public;
       tlsLabels =
         if builtins.isList tls
         then tls
@@ -172,7 +174,7 @@
   mkAlias = name: args: let
     alias = {
       hostName,
-      public ? isExternal hostName,
+      public ? publicByDefault hostName,
       ...
     }: {
       "${hostName}" = {

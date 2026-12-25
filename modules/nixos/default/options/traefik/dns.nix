@@ -16,7 +16,7 @@ in {
       wantedBy = ["sysinit.target"];
       serviceConfig = {
         Type = "oneshot";
-        EnvironmentFile = [config.age.secrets.cloudflare-env.path];
+        EnvironmentFile = [config.age.secrets.cloudflare.path];
       };
       path = with pkgs; [cfdyndns];
       script = lib.concatStringsSep "\n" (
