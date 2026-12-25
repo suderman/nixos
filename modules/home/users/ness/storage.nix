@@ -1,4 +1,4 @@
-{...}: {
+_: {
   home.directories = {
     DESKTOP.persist = "storage";
     DOWNLOAD.persist = "scratch";

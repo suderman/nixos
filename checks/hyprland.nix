@@ -3,7 +3,7 @@
   pkgs,
   ...
 }: let
-  lib = pkgs.lib;
+  inherit (pkgs) lib;
   hyprland = flake.inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
   source = ../modules/home/desktop/hyprland;
   profiles = [

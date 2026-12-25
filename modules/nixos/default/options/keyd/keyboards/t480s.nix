@@ -1,12 +1,12 @@
-# Thinkpad T480s Laptop (interal keyboard)
+# Thinkpad T480s Laptop (internal keyboard)
 {
   ids = ["0001:0001"];
   settings.main = {
-    ## Modifers before:
+    ## Modifiers before:
     # [Capslock]
     # [fn] [Control] [Meta] [Alt] [Space] [Alt] [PrtSc] [Control]
 
-    ## Modifer after:
+    ## Modifiers after:
     # [Control]
     # [fn] [Control] [Alt] [Super] [Space] [Super] [PrtSc] [Control]
     leftshift = "layer(shift)";
@@ -15,7 +15,7 @@
     leftmeta = "overload(alt, f13)";
     leftalt = "overload(super, f14)";
 
-    # Allow right modifers to be unique keys
+    # Allow right modifiers to be unique keys
     rightalt = "rightmeta";
     rightcontrol = "rightalt";
     rightshift = "rightshift";

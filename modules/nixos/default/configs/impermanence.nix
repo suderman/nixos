@@ -4,7 +4,7 @@
   flake,
   ...
 }: let
-  inherit (builtins) attrNames baseNameOf mapAttrs;
+  inherit (builtins) mapAttrs;
   inherit (lib) genAttrs mkOption mkMerge types unique;
   users = config.home-manager.users or {};
 

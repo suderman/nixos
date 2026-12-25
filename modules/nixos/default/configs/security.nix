@@ -4,9 +4,8 @@
   ...
 }: let
   inherit (builtins) readFile;
-  inherit (lib) genAttrs listToAttrs mkAfter nameValuePair;
+  inherit (lib) listToAttrs mkAfter nameValuePair;
   inherit (flake.lib) ls;
-  inherit (flake.lib) identityRotation;
   inherit (flake.networking) ca domainName zones;
 
   # Convert my computers to trust my custom ca

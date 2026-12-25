@@ -1,4 +1,4 @@
-{...}: {
+_: {
   programs.moonlight.enable = true;
 
   # Hyprland embedded display (laptop)

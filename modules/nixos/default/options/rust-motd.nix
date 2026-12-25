@@ -34,7 +34,7 @@ in {
       uptime.prefix = "Up";
       memory.swap_pos = "beside";
       filesystems = {boot = "/boot";} // volumes;
-      last_login = flake.lib.genAttrs users (user: 2);
+      last_login = flake.lib.genAttrs users (_: 2);
       # docker = {};
       last_run = {};
       memory = {};

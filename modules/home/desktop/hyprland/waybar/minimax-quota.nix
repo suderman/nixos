@@ -335,7 +335,7 @@ in {
           format = "{text}";
           escape = false;
           max-length = 32;
-          interval = cfg.interval;
+          inherit (cfg) interval;
           tooltip = true;
           on-click-right = "${pkgs.xdg-utils}/bin/xdg-open https://platform.minimax.io/console/usage";
           on-click =

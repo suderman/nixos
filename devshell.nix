@@ -5,11 +5,7 @@
   ...
 }:
 perSystem.devshell.mkShell {
-  # Set name of devshell from config
   devshell.name = "suderman/nixos";
-
-  # Startup script of devshell, plus extra
-  devshell.startup.nixos.text = "";
 
   env = [
     {
@@ -18,7 +14,6 @@ perSystem.devshell.mkShell {
     }
   ];
 
-  # Base list of commands for devshell, plus extra
   commands = [
     {
       category = "development";
@@ -52,7 +47,6 @@ perSystem.devshell.mkShell {
     }
   ];
 
-  # Base list of packages for devshell, plus extra
   packages = [
     pkgs.age
     pkgs.cachix

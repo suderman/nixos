@@ -11,7 +11,7 @@ in {
     docker = {
       enable = lib.mkDefault true;
       storageDriver = "overlay2";
-      liveRestore = false; # enabling this is incompatiable with docker swarm
+      liveRestore = false; # incompatible with Docker Swarm
     };
     oci-containers.backend = "docker";
   };

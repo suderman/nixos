@@ -1,7 +1,6 @@
 # services.unifi.enable = true;
 {
   config,
-  flake,
   lib,
   pkgs,
   ...

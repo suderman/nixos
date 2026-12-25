@@ -26,10 +26,7 @@ in {
     enableAgent = mkOption {
       type = types.bool;
       description = "Enable beszel agent";
-      default =
-        if cfg.key == ""
-        then false
-        else true;
+      default = cfg.key != "";
     };
     agentPort = mkOption {
       type = types.port;
@@ -42,11 +39,6 @@ in {
   };
 
   config = mkIf cfg.enableAgent {
-    # tmpfiles.directories = [{
-    #   target = "${cfg.dataDir}/agent";
-    #   user = "beszel";
-    # }];
-
     systemd.services.beszel-agent = {
       wantedBy = ["multi-user.target"];
       environment = {
@@ -58,7 +50,6 @@ in {
         User = "beszel";
         Group = "beszel";
         Restart = "always";
-        # WorkingDirectory = "${cfg.dataDir}/agent";
         WorkingDirectory = cfg.dataDir;
         ExecStart = "${cfg.package}/bin/beszel-agent";
         RestartSec = "5";

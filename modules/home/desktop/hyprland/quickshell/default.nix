@@ -120,7 +120,7 @@ in {
 
     programs.quickshell = {
       enable = true;
-      package = cfg.package;
+      inherit (cfg) package;
       activeConfig = cfg.configName;
       configs."${cfg.configName}" = configDir;
       systemd = {

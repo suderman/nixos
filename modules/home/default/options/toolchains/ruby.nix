@@ -22,7 +22,7 @@ in {
     ];
 
     home.packages = [
-      pkgs.ruby # ruby ri bundle bunlder erb gem irb rake rdoc
+      pkgs.ruby # ruby ri bundle bundler erb gem irb rake rdoc
     ];
 
     # allow for native tooling too

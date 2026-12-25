@@ -7,16 +7,14 @@
   account = "calendars";
   primaryCollection = "Personal";
 in {
-  # I've configured Fastmail to syncronize shared calendars from iCloud & Gmail.
-  # This way, I only need to configure the below calendars to talk to Fastmail
-  # to sync with my computers.
+  # Fastmail also syncs shared iCloud and Gmail calendars.
   config = lib.mkIf config.accounts.enable {
     # Calendars are stored at ~/.local/share/calendars
     persist.${config.accounts.persist}.directories = [".local/share/${account}"];
     accounts.calendar.basePath = ".local/share";
     accounts.calendar.accounts.${account} = {
       primary = true;
-      primaryCollection = primaryCollection;
+      inherit primaryCollection;
       remote = {
         userName = "suderman@fastmail.com";
         passwordCommand = ["/run/current-system/sw/bin/cat" config.age.secrets.fastmail.path];

@@ -125,7 +125,7 @@ in {
       };
     in
       mkIf (cfg.exportStyle && config.desktop.enable) (lib.hm.dag.entryAfter ["writeBoundary"] ''
-        $DRY_RUN_CMD ${exportStyle}
+        run ${exportStyle}
       '');
 
     # The Herdr app's spaces have no close event in hc; stop the em daemon of a

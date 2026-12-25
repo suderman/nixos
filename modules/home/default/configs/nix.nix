@@ -1,4 +1,4 @@
-{...}: {
+_: {
   # Enable flakes and pipes
   xdg.configFile = {
     "nix/nix.conf".text = "experimental-features = nix-command flakes pipe-operators";

@@ -9,7 +9,7 @@
 }: let
   cfg = config.services.beszel;
   inherit (builtins) toString;
-  inherit (lib) mkIf mkEnableOption mkOption types mkAfter;
+  inherit (lib) mkIf mkEnableOption mkAfter;
   port = 8090;
   identities = flake.lib.identities.at flake;
 
@@ -21,11 +21,6 @@ in {
   options.services.beszel.enable = mkEnableOption "Beszel hub";
 
   config = mkIf cfg.enable {
-    # tmpfiles.directories = [{
-    #   target = "${cfg.dataDir}/hub";
-    #   user = "beszel";
-    # }];
-
     systemd.services.beszel-hub = {
       wantedBy = ["multi-user.target"];
       serviceConfig = {

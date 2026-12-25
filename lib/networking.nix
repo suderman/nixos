@@ -11,7 +11,7 @@
   zones = genAttrs ../zones (zone: import ../zones/${zone});
 
   # Determine primary IP address for each host from configuration domain
-  addresses = filterAttrs (n: v: v != "") (genAttrs flake.nixosConfigurations (hostName: let
+  addresses = filterAttrs (_: v: v != "") (genAttrs flake.nixosConfigurations (hostName: let
     inherit (flake.nixosConfigurations."${hostName}".config.networking) domain;
     ip =
       if isNull domain

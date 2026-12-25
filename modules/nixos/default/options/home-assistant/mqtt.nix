@@ -7,7 +7,7 @@
   ...
 }: let
   cfg = config.services.home-assistant;
-  mqtt = cfg.mqtt;
+  inherit (cfg) mqtt;
   inherit (lib) concatMapStringsSep mkEnableOption mkIf mkOption types;
   passwordDir = "/run/mosquitto-passwords";
   homeAssistantUser = "homeassistant";
@@ -31,7 +31,7 @@ in {
   config = mkIf (cfg.enable && mqtt.enable) {
     services.mosquitto = {
       enable = true;
-      dataDir = mqtt.dataDir;
+      inherit (mqtt) dataDir;
       listeners = [
         {
           inherit (mqtt) port;

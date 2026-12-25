@@ -1,4 +1,4 @@
-{...}: {
-  services.flatpak.enable = true; # app Store
-  services.keyd.enable = true; # # watch window focus changes
+_: {
+  services.flatpak.enable = true;
+  services.keyd.enable = true;
 }

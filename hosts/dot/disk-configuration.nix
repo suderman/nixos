@@ -1,4 +1,4 @@
-{...}: let
+_: let
   mount = mountpoint: {
     inherit mountpoint;
     mountOptions = ["compress=zstd" "noatime" "discard=async"];

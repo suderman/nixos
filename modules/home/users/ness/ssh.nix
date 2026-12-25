@@ -1,3 +1,3 @@
-{...}: {
+_: {
   programs.ssh.settings = {};
 }

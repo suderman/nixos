@@ -67,8 +67,7 @@ in {
     persist.storage.directories = [
       {
         directory = "/var/lib/ytdl-sub";
-        user = cfg.user;
-        group = cfg.group;
+        inherit (cfg) user group;
         mode = "0750";
       }
     ];

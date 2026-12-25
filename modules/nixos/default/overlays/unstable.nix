@@ -3,7 +3,7 @@
     (_final: prev: {
       unstable = import flake.inputs.nixpkgs-unstable {
         system = prev.stdenv.hostPlatform.system;
-        config = prev.config;
+        inherit (prev) config;
         overlays = [
           (_final: unstablePrev: {
             pythonPackagesExtensions =

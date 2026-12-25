@@ -23,13 +23,7 @@ in {
     # Add admins to the tiddlywiki group
     users.users = flake.lib.extraGroups (flake.lib.sudoers flake.users) ["tiddlywiki"];
 
-    services.tiddlywiki = {
-      listenOptions = {
-        port = cfg.port;
-        # credentials = "../credentials.csv";
-        # readers="(authenticated)";
-      };
-    };
+    services.tiddlywiki.listenOptions = {inherit (cfg) port;};
 
     # Persist data
     persist.storage.directories = ["/var/lib/private/tiddlywiki"];

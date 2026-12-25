@@ -1,11 +1,9 @@
 # osConfig.stylix.enable = true;
 {
-  config,
   osConfig,
   lib,
   ...
 }: let
-  cfg = config.stylix;
   oscfg = osConfig.stylix;
   inherit (lib) mkIf mkDefault mkForce;
 in {

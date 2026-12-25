@@ -1,4 +1,4 @@
-{...}: {
+_: {
   programs.ssh = {
     settings = {
       # Termux on GrapheneOS.

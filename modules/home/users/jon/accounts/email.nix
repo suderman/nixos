@@ -88,7 +88,7 @@
                 # Only proceed to sync if value of .sync-if-1 equals 1
                 if [[ "$(cat "$dir/.sync-if-1")" == "1" ]]; then
                   exec 9>"/run/user/${toString config.home.uid}/${name}.lock"
-                  # Block mbsync command with flock into ensure only one instance runs
+                  # Skip this run if another sync holds the account lock
                   if flock -n 9; then
                     mbsync -V "${account}"
                     notmuch new --verbose
@@ -99,7 +99,6 @@
         };
       };
 
-      # Timer for service to syncronize every 15 minutes
       genTimer = account: rec {
         name = config.lib.accounts.unit account;
         value = {

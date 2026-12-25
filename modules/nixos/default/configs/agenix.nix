@@ -102,7 +102,7 @@ in {
       # current and next schemes agree.
       promotable = lib.optionals (current.scheme == next.scheme) (lib.zipListsWith (c: n: {
         current = c.private;
-        public = c.public;
+        inherit (c) public;
         next = n.private;
       }) (filesOf current) (filesOf next));
       stale = lib.subtractLists (map (p: p.next) promotable) (map (f: f.private) (filesOf next));
@@ -143,7 +143,7 @@ in {
           kind = "host";
           subject = hostName;
           path = k.private;
-          public = k.public;
+          inherit (k) public;
         })
       (sshFiles gen);
 

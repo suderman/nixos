@@ -83,7 +83,7 @@
     "${config.home.homeDirectory}/${config.home.directories.SOURCE.path}"
   ];
 
-  # Known device ids to auomatically setup in syncthing
+  # Known Syncthing device IDs
   services.syncthing.deviceIds = {
     kit = "ARS5AY4-HVAKVHE-5IIYPX5-DZORQBR-UHYYQIQ-ON7JMUI-2PPI5IS-EW3IKAZ";
     cog = "PPAG274-GPYIMXP-5CY62WF-B4QNQCP-5KWIT3Y-RG6OCJG-PRQDBP3-HW5VBQY";

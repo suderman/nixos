@@ -32,7 +32,7 @@ in {
   config = {
     networking = {
       # Derive primary hostName from blueprint ./hosts/dir
-      hostName = hostName;
+      inherit hostName;
 
       # All the hostNames this host can be reached with
       hostNames =

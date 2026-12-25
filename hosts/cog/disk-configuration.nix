@@ -29,20 +29,6 @@
       "noatime" # disables access time updates on files
     ];
   };
-
-  # Extended mount options to support automount
-  automount = mountpoint: {
-    inherit mountpoint;
-    mountOptions =
-      (mount null).mountOptions
-      ++ [
-        "noauto" # do not mount on boot
-        "nofail" # continue boot even if disk is missing
-        "x-systemd.automount" # create automount unit to mount when accessed
-        "x-systemd.device-timeout=1ms" # assume device is already plugged in and do not wait
-        "x-systemd.idle-timeout=5m" # unmount after 5 min of inactivity
-      ];
-  };
 in {
   disko.devices.disk =
     # main disk

@@ -40,8 +40,7 @@ in {
       {
         target = cfg.stateDir;
         mode = 750;
-        user = cfg.user;
-        group = cfg.group;
+        inherit (cfg) user group;
       }
     ];
 

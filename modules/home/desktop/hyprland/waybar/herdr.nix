@@ -435,7 +435,7 @@ in {
         exec = lib.getExe waybar;
         format = "{text}";
         max-length = 32;
-        interval = cfg.interval;
+        inherit (cfg) interval;
         tooltip = true;
         on-click =
           if cfg.popup.enable

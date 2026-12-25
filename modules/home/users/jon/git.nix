@@ -1,4 +1,4 @@
-{pkgs, ...}: {
+_: {
   config = {
     programs.git = {
       enable = true;

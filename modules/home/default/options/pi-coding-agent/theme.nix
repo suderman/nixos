@@ -61,7 +61,7 @@ in {
     # Preserve writable Pi theme files; june harness apply leaves this generated entry alone.
     home.activation.piStylixTheme = lib.mkIf config.stylix.enable (
       lib.hm.dag.entryAfter ["writeBoundary"] ''
-        $DRY_RUN_CMD ${lib.getExe piStylixTheme}
+        run ${lib.getExe piStylixTheme}
       ''
     );
   };

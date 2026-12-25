@@ -6,7 +6,7 @@
   ...
 }: let
   cfg = config.services.whoami;
-  inherit (lib) mkIf mkOption types mkDefault recursiveUpdate;
+  inherit (lib) mkIf mkOption types;
   inherit (config.services.traefik.lib) mkLabels;
 in {
   # https://github.com/NixOS/nixpkgs/blob/nixos-unstable/nixos/modules/services/web-apps/whoami.nix

@@ -1,4 +1,4 @@
-{...}: {
+_: {
   xdg.desktopEntries = {
     # Sushi (Quick Look)
     "org.gnome.NautilusPreviewer" = {

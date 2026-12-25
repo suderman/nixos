@@ -16,7 +16,7 @@
     leftalt = "overload(super, f14)";
     leftmeta = "overload(alt, f13)";
 
-    # Allow right modifers to be unique keys
+    # Allow right modifiers to be unique keys
     rightmeta = "rightmeta";
     rightalt = "rightalt";
     rightshift = "rightshift";

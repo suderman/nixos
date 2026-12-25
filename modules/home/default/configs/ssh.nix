@@ -269,7 +269,7 @@ in {
   # Termux reads these through ~/profile, which Syncthing carries to the phone.
   config.home.activation.exportSshHosts = lib.mkIf cfg.exportHosts (
     lib.hm.dag.entryAfter ["writeBoundary"] ''
-      $DRY_RUN_CMD ${lib.getExe exportHosts}
+      run ${lib.getExe exportHosts}
     ''
   );
 }
