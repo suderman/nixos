@@ -1,147 +1,65 @@
-# Wrapper for systemd.tmpfiles.rules for my own sanity
 {
   config,
   lib,
   ...
 }: let
-  cfg = config.tmpfiles;
   inherit (lib) mkOption types unique;
-  inherit (config.tmpfiles.lib) toMode toText trim;
+  entries = mkOption {
+    type = with types; listOf (either str attrs);
+    default = [];
+  };
+
+  toMode = mode: let
+    value = toString mode;
+  in
+    if builtins.stringLength value == 3
+    then "0${value}"
+    else value;
+  toText = text: lib.trim (builtins.replaceStrings ["\\" "\n" "\t"] ["\\\\" "\\n" "\\t"] (toString text));
+
+  # Home Manager uses the same rules with home-relative targets and user ownership.
+  mkRules = cfg: {
+    prefix ? "",
+    defaultUser ? "root",
+    defaultGroup ? null,
+  }: let
+    rule = kind: entry: let
+      attrs =
+        if builtins.isString entry
+        then {target = entry;}
+        else entry;
+      target = prefix + toString attrs.target;
+      user = attrs.user or defaultUser;
+      group = attrs.group or (lib.defaultTo user defaultGroup);
+      fields = "${target} ${toMode (attrs.mode or "0775")} ${toString user} ${toString group} -";
+    in
+      if kind == "L+"
+      then "L+ ${target} - - - - ${toString (attrs.source or "/dev/null")}"
+      else if toString (attrs.source or "-") != "-"
+      then "C+ ${fields} ${toString attrs.source}"
+      else if kind == "d"
+      then "d ${fields} -"
+      else if (attrs.text or "-") != "-"
+      then lib.trim "f+ ${fields} ${toText attrs.text}"
+      else "f ${fields}";
+  in
+    map (rule "d") (unique cfg.directories)
+    ++ map (rule "f") (unique cfg.files)
+    ++ map (rule "L+") (unique cfg.symlinks);
 in {
-  # Add "tmpfiles" options
   options.tmpfiles = {
     lib = mkOption {
       type = types.anything;
       readOnly = true;
       default = {
-        # Convert 3-digit mode (ie: 775) to 4-digit mode (ie: 0775) by padding a zero
-        toMode = mode: let
-          mode' = toString mode;
-        in
-          if builtins.stringLength mode' == 3
-          then "0${mode'}"
-          else mode';
-
-        # Trim whitespace from beginning and end of string
-        trim = str: let
-          m = builtins.match "[[:space:]]*(.*[^[:space:]])[[:space:]]*" str;
-        in
-          if m == null
-          then
-            if str == "" || builtins.match "[[:space:]]*" str != null
-            then ""
-            else str
-          else builtins.head m;
-
-        # Escape backslashes, newlines and tabs for f+ rules
-        toText = str:
-          trim (builtins.replaceStrings ["\\" "\n" "\t"] ["\\\\" "\\n" "\\t"] (toString str));
+        inherit mkRules toMode toText;
+        inherit (lib) trim;
       };
     };
-
-    directories = mkOption {
-      type = with types; listOf (either str attrs);
-      default = [];
-    };
-
-    files = mkOption {
-      type = with types; listOf (either str attrs);
-      default = [];
-    };
-
-    symlinks = mkOption {
-      type = with types; listOf (either str attrs);
-      default = [];
-    };
+    directories = entries;
+    files = entries;
+    symlinks = entries;
   };
 
-  # Add these paths to list found in systemd.tmpfiles.rules
-  config.systemd.tmpfiles.rules =
-    (
-      # tmpfiles.directories = [{ target = "/etc/foo-dir"; mode = "0775"; user = "jon"; group = "users"; }];
-      # d /etc/foobaz 0755 jon users - -
-      # tmpfiles.directories = [{ target = "/etc/foo-dir"; mode = "0775"; user = "jon"; group = "users"; source = "/etc/default"; }];
-      # C+ /etc/foo-default 0775 me users - /etc/default
-      map (x: let
-        directory =
-          if builtins.isString x
-          then {target = x;}
-          else x;
-        rulesFor = {
-          target,
-          mode ? "0775",
-          user ? "root",
-          group ? user,
-          source ? "-",
-          ...
-        }:
-          trim (
-            if (toString source) != "-"
-            then ''
-              C+ ${toString target} ${toMode mode} ${toString user} ${toString group} - ${toString source}
-            ''
-            else ''
-              d ${toString target} ${toMode mode} ${toString user} ${toString group} - -
-            ''
-          );
-      in
-        rulesFor directory) (unique cfg.directories)
-    )
-    ++ (
-      # tmpfiles.files { target = "/etc/foobar"; mode = "0775"; user = "jon"; group = "users"; text = "Hello world!"; }];
-      # f+ /etc/foobar 0775 jon users - "Hello world!"
-      # tmpfiles.files { target = "/etc/foo-resolv"; mode = "0775"; user = "jon"; group = "users"; source = "/etc/resolv.conf"; }];
-      # C+ /etc/foo-resolv /etc/foo-resolv 0775 jon users - /etc/resolv.conf
-      map (x: let
-        file =
-          if builtins.isString x
-          then {target = x;}
-          else x;
-        rulesFor = {
-          target,
-          mode ? "0775",
-          user ? "root",
-          group ? user,
-          source ? "-",
-          text ? "-",
-          ...
-        }:
-          trim (
-            if toString source != "-"
-            then ''
-              C+ ${toString target} ${toMode mode} ${toString user} ${toString group} - ${toString source}
-            ''
-            else
-              (
-                if text != "-"
-                then ''
-                  f+ ${toString target} ${toMode mode} ${toString user} ${toString group} - ${toText text}
-                ''
-                else ''
-                  f ${toString target} ${toMode mode} ${toString user} ${toString group} -
-                ''
-              )
-          );
-      in
-        rulesFor file) (unique cfg.files)
-    )
-    ++ (
-      # tmpfiles.symlinks [{ target = "/etc/foobarlink"; source = "/etc/foobar"; }];
-      # L+ /etc/foobar - - - - /etc/foobarlink
-      map (x: let
-        symlink =
-          if builtins.isString x
-          then {target = x;}
-          else x;
-        rulesFor = {
-          target,
-          source ? "/dev/null",
-          ...
-        }:
-          trim ''
-            L+ ${toString target} - - - - ${toString source}
-          '';
-      in
-        rulesFor symlink) (unique cfg.symlinks)
-    );
+  config.systemd.tmpfiles.rules = mkRules config.tmpfiles {};
 }
