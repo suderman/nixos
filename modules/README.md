@@ -4,25 +4,19 @@ Module ownership, placement, and authoring rules live in
 [docs/conventions.org](../docs/conventions.org). This document describes the
 repository's extended options.
 
-Each of these directories are available under `flake.nixosModules.*` and
-`flake.homeModules.*`. The `flake.nixosModules.default` module should be
-imported into every `host` configuration and includes shared NixOS configuration
-and custom module options. The `flake.homeModules.default` module should be
-imported into every `home` configuration and includes shared home-manager
-configuration and custom module options.
+Regular hosts import `flake.nixosModules.default`. Each Home Manager profile
+imports `flake.homeModules.default`. Pin `system.stateVersion` in each host's
+configuration and `home.stateVersion` in each user's host-specific profile.
 
 ## Extended options
-
-Here are a few notable extensions to the options available in NixOS and
-home-manager modules:
 
 ### `config.persist`
 
 The `persist` option is a wrapper for `environment.persistence` and available
 for both
-[NixOS](https://github.com/suderman/nixos/blob/main/modules/nixos/default/configs/impermanence.nix)
+[NixOS](./nixos/default/configs/impermanence.nix)
 and
-[home-manager](https://github.com/suderman/nixos/blob/main/modules/home/default/configs/impermanence.nix)
+[home-manager](./home/default/configs/impermanence.nix)
 modules. Examples:
 
 ```nix
@@ -54,9 +48,9 @@ config.persist.scratch.files = ["/opt/persist-without-backups.txt"];
 
 The `tmpfiles` option is a wrapper for `systemd.tmpfiles.rules` and available
 for both
-[NixOS](https://github.com/suderman/nixos/blob/main/modules/nixos/default/configs/tmpfiles.nix)
+[NixOS](./nixos/default/configs/tmpfiles.nix)
 and
-[home-manager](https://github.com/suderman/nixos/blob/main/modules/home/default/configs/tmpfiles.nix)
+[home-manager](./home/default/configs/tmpfiles.nix)
 modules. Examples:
 
 ```nix
@@ -118,9 +112,9 @@ config.tmpfiles.symlinks = [
 ### `config.networking`
 
 The `networking` option was included in
-[home-manager](https://github.com/suderman/nixos/blob/main/modules/home/default/configs/networking.nix)
+[home-manager](./home/default/configs/networking.nix)
 and extended in
-[NixOS](https://github.com/suderman/nixos/blob/main/modules/nixos/default/configs/networking.nix)
+[NixOS](./nixos/default/configs/networking.nix)
 with the following options:
 
 ```nix
@@ -136,27 +130,26 @@ config.networking.addresses = ["127.0.0.1" "10.1.0.6" "100.67.76.42"];
 
 ### `config.home`
 
-The `home` option was extended in
-[home-manager](https://github.com/suderman/nixos/blob/main/modules/home/default/configs/home.nix)
-with the following options:
+Home Manager defines [user directories](./home/default/configs/storage.nix)
+and [local copies, UIDs and port offsets](./home/default/configs/home.nix).
 
 ```nix
 # Rename and create custom XDG user directories (optionally persisted)
-config.home.directories.XDG_NAME_DIR = {
-  path = "Name"; # relative to user home directory
+config.home.directories.DOCUMENTS = {
+  path = "Documents"; # relative to user home directory
   persist = "storage"; # set to "storage", "scratch" or null
   sync = true; # add folder to syncthing
   enable = true;
 };
 
-# List of paths to move to writeable ~/.local/store to ease tinkering with configurations
+# Keep writable copies in ~/.local/store until the next activation
 config.home.localStorePath = [
-  ".config/hypr/hyprland.conf"
+  ".config/rofi/config.rasi"
   ".config/waybar/config"
   ".config/waybar/style.css"
 ];
 
-# Lookup uid from flake.users.<name>.uid
+# UID from the NixOS user account
 config.home.uid = 1000;
 
 # Calculated offset added to ports (uid - 1000)
@@ -166,7 +159,7 @@ config.home.portOffset = 0;
 ### `config.services.btrbk`
 
 The `services.btrbk` module has been extended in
-[NixOS](https://github.com/suderman/nixos/blob/main/modules/nixos/default/options/btrbk.nix)
+[NixOS](./nixos/default/options/btrbk.nix)
 with a new `volumes` option that declares which mounts get snapshots (subvolume
 `storage`) and an option list of targets for backups:
 

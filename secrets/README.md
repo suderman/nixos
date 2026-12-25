@@ -1,33 +1,16 @@
 # NixOS & Home Manager secrets
 
-Sensitive files are age-encrypted using
-[agenix](https://github.com/ryantm/agenix) (extended by
-[agenix-rekey](https://github.com/oddlama/agenix-rekey)) and decrypted using SSH
-ed25519 host keys and age identities deterministically derived from a provided
-32-byte hex. This hex is derived from a set of BIP-39 seed words using
-[BIP-85](https://coldcard.com/docs/bip85/) and a derivation index number. In
-this way, one can recover access to secrets and bootstrap a host on this flake
-with seed words safely stored offline.
+[agenix](https://github.com/ryantm/agenix) decrypts secrets with a host or
+user age identity. [agenix-rekey](https://github.com/oddlama/agenix-rekey)
+creates the encrypted copy for each recipient.
 
 ## Identity model
 
-The repo-specific part is not just agenix itself, but the deterministic identity
-chain built on top of it.
-
-- `flake.nix` sets a global `derivationIndex`
-- `packages/derive/` deterministically derives 32-byte hex, SSH keys, age
-  identities, and public keys
-- `packages/agenix/` extends agenix with recovery/bootstrap commands for this
-  flake
-
-The practical model is:
-
-- BIP-39 seed words are the root recovery material
-- BIP-85 derives a 32-byte hex for this flake and index
-- that hex can recreate the same age identity and derived host/user keys
-- agenix and agenix-rekey then encrypt secrets to those derived recipients
-
-This means key recovery here is seed-based, not backup-based.
+The offline BIP-39 seed and the `derivationIndex` in [flake.nix](../flake.nix)
+determine the 32-byte [BIP-85](https://coldcard.com/docs/bip85/) root.
+[derive](../packages/derive/) uses that root to recreate the master age identity
+and the host and user keys. The [agenix wrapper](../packages/agenix/) handles
+bootstrap and recovery.
 
 `derivationIndex` is operator-declared recovery metadata. The repository does
 not receive the mnemonic and cannot verify that a supplied root came from that
@@ -156,30 +139,17 @@ post-quantum one.
 
 ## Secret generation
 
-This flake extends the agenix CLI with
-[additional commands](https://github.com/suderman/nixos/tree/main/packages/agenix)
-to work with this flake. Additionally, this flake's
-[default package](https://github.com/suderman/nixos/tree/main/packages/nixos)
-offers a `nixos generate` command to generate derived keys and missing files.
-
-These include:
-
-- Derived SSH public key per host
-- Derived SSH public keys per user
-- Derived public age identity per user
-- RSA Certificate Authority key & certificate
-- Rekeyed secrets via agenix
-
-`nixos generate` is broad. It unlocks the master identity, rewrites generated
-public identity files, ensures `zones/ca.{crt,age}` exists, and runs
-`agenix rekey -a`. The recipient rewrite is immediate across the repository; it
-is not a staged or dual-key fleet rollout.
+[`nixos generate`](../packages/nixos/) unlocks the master identity, rewrites
+host and user SSH and age public keys, creates missing CA files in
+`zones/ca.{crt,age}`, and runs `agenix rekey -a`. This rewrites recipients
+across the repository immediately. Use the [rotation runbook](../docs/seed-rotation.org)
+to roll out a new root in stages.
 
 ## Rekey / recipient behavior
 
 `secrets/default.nix` provides the shared agenix / agenix-rekey wiring.
 
-- On NixOS, secrets decrypt with the host SSH identity.
+- On NixOS, secrets decrypt with the host age identity.
 - On Home Manager, secrets decrypt with the user's age identity.
 - Rekey output is written under `secrets/nixos/<host>` or
   `secrets/home/<host>-<user>`.
@@ -227,21 +197,15 @@ artifacts before replacing them. If `secrets/id_age.pub` already exists, the
 derived recipient must match it. A different root is refused, while same-root
 recovery remains available for damaged or missing encrypted artifacts.
 
-The QR code for index `1` can be found following this path on the COLDCARD Q:
-
-`Advanced/Tools` > `Derive Seeds (BIP-85)` > `32-bytes hex` > `Index Number 1` >
+For the COLDCARD Q QR code, read `derivationIndex` from the revision you
+are recovering. Choose `Advanced/Tools` > `Derive Seeds (BIP-85)` >
+`32-bytes hex` > `Index Number` and enter that value.
 
 To unlock and relock the age identity:
 
 ```sh
 agenix unlock
 agenix lock
-```
-
-After changing recipients or adding/removing `.age` files, rekey with:
-
-```sh
-agenix rekey -a
 ```
 
 ## Root rotation

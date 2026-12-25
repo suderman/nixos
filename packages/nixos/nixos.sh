@@ -85,7 +85,7 @@ Usage: nixos [COMMAND]
                     switch and finalize accept --skip HOST for offline hosts
   add               Add a NixOS host or user
   generate          Generate missing files
-  detect            Detect system devices to generate configuration   
+  detect            Detect system devices to generate configuration
     disks [FILE]    Generate disk-configuration.nix
     hardware [FILE] Generate hardware-configuration.nix
   iso               Manage NixOS ISO image
@@ -95,7 +95,7 @@ Usage: nixos [COMMAND]
   sim               Manage NixOS virtual machine
     up [iso]        Run virtual machine (default disk, optional ISO)
     rebuild [boot]  Rebuild virtual machine (default switch, optional boot)
-    ssh [iso]       SSH into virtual machine (default disk, optinal ISO)
+    ssh [iso]       SSH into virtual machine (default disk, optional ISO)
   help              Show this help
 EOF
 }

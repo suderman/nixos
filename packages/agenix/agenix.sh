@@ -131,7 +131,6 @@ agenix_import() {
     hex="$(gum input --placeholder "Enter 32-byte hex" | xargs)"
   fi
 
-  # Ensure valid 32-byte hex code receieved
   if [[ $hex =~ ^[0-9a-fA-F]{64}$ ]]; then
     gum_info "32-byte hex code validated"
   else
