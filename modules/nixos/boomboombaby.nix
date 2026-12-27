@@ -81,7 +81,7 @@ in {
         "boomboombaby.ca".extraConfig = "import website boomboombaby";
         "game1.boomboombaby.ca".extraConfig = "import website game1";
         "game2.boomboombaby.ca".extraConfig = "import website game2";
-        "bonanza.boomboombaby.ca".extraConfig = "import website bonanza";
+        "bizarro.boomboombaby.ca".extraConfig = "import website bizarro";
         "www.boomboombaby.ca".extraConfig = ''
           import cloudflare-tls
           redir https://boomboombaby.ca{uri} permanent
@@ -169,12 +169,12 @@ in {
       user = "jon";
       group = "users";
       mode = "0755";
-    }) ["boomboombaby" "game1" "game2" "bonanza"];
+    }) ["boomboombaby" "game1" "game2" "bizarro"];
     # C copies only when absent. Rebuilds must not overwrite a deployed index.html.
     systemd.tmpfiles.rules = map (site: let
       placeholder = pkgs.writeText "${site}-placeholder.html" ''
         <!doctype html><html lang="en"><meta charset="utf-8"><title>Boom Boom Baby</title><h1>Boom Boom Baby</h1><p>${site} is coming soon.</p></html>
       '';
-    in "C /srv/www/${site}/index.html 0644 jon users - ${placeholder}") ["boomboombaby" "game1" "game2" "bonanza"];
+    in "C /srv/www/${site}/index.html 0644 jon users - ${placeholder}") ["boomboombaby" "game1" "game2" "bizarro"];
   };
 }
