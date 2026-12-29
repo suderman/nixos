@@ -66,6 +66,18 @@ in {
           end
           hl.dispatch(hl.dsp.exec_cmd("june-desktop cycle"))
         end, { description = "June: live June on and off, or send what was said (Tab for her window)", non_consuming = true, ignore_mods = true })
+        -- A click on another window takes the keyboard from live June: her layer holds it, and only Hyprland sees the click.
+        -- The click goes on to the window as ever, and nothing runs unless she has the keyboard.
+        for _, button in ipairs({ "mouse:272", "mouse:273", "mouse:274" }) do
+          hl.bind(button, function()
+            for _, layer in ipairs(hl.get_layers()) do
+              if layer.namespace == "june-live" and layer.keyboard_interactivity == 1 then
+                hl.dispatch(hl.dsp.exec_cmd("june-desktop elsewhere"))
+                return
+              end
+            end
+          end, { description = "June: the keyboard to the window clicked", non_consuming = true })
+        end
         -- June opens task and file links in an Emacs frame named "June Emacs" (june-open in June's org/links). It floats
         -- over whatever is open, so a tiled layout never squeezes it and the frame being edited stays as it was. June's
         -- desktop client places it, over June's window or centred, with a rule of its own (june-emacs-place) set before
