@@ -10,7 +10,8 @@ in {
   # root reset, and the binds. Tapping Alt (keyd's f13, XKB code 191) turns live June, small, on and off, whatever else
   # is open, her window included; Tab in her compose bar goes to the window, and Esc puts her away (what `june-desktop
   # cycle`, `talk` and `toggle` do is June's: desktop/shell.qml). While live June shows, a long press of Alt
-  # (input.repeat_delay) has her listen, and the next tap sends what was said; Alt+Tab goes to her window from anywhere.
+  # (input.repeat_delay) has her listen, and the next tap sends what was said; Alt+Tab goes to her window from anywhere, and
+  # Alt+Shift+Tab plays and pauses Workshop Radio.
   # Rofi takes the same key to switch modes, so the tap is let through while Rofi is open.
   config = lib.mkIf (cfg.enable && cfg.desktop.enable) {
     programs.june.desktop = {
@@ -54,6 +55,10 @@ in {
         hl.bind("ALT + TAB", function()
           hl.dispatch(hl.dsp.exec_cmd("june-desktop toggle"))
         end, { description = "June: her window" })
+        -- Alt+Shift+Tab, from anywhere: Workshop Radio. It starts, and after that pauses and goes on; no window moves.
+        hl.bind("ALT + SHIFT + TAB", function()
+          hl.dispatch(hl.dsp.exec_cmd("june-desktop radio"))
+        end, { description = "June: Workshop Radio, on, pause and go on" })
         hl.bind("code:191", function()
           for _, layer in ipairs(hl.get_layers()) do
             if layer.namespace == "rofi" then
