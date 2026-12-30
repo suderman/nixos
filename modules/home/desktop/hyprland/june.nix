@@ -93,6 +93,12 @@ in {
           float = true,
           no_anim = true,
         })
+        -- Workshop Radio's picture in a window of its own is a picture-in-picture like any other (lua/rules/windows.lua).
+        hl.window_rule({
+          name = "pip-tag-june",
+          match = { class = "^june-pip$" },
+          tag = "+pip",
+        })
       '';
   };
 }
