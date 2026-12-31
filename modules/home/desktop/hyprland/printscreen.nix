@@ -52,6 +52,9 @@
     in
       # bash
       ''
+        # Only the recorder started here counts, not any other wf-recorder
+        pidfile="$XDG_RUNTIME_DIR/printscreen.pid"
+
         printscreen_color() {
           hyprpicker -al
           notify-send "$(wl-paste)"
@@ -87,14 +90,27 @@
         # Stop capture, never start one
         printscreen_stop() {
           if [[ "$(printscreen_status)" == "video" ]]; then
-            pkill --signal SIGINT wf-recorder || true
+            pkill --signal SIGINT --pidfile "$pidfile" wf-recorder || true
             # Only the first stop gets the file and waits for the encoder to finish
             mv ${dir.cache}/recorder ${dir.cache}/recorder.stopping 2>/dev/null || return 0
             notify-send 'Finishing recording…' -i "${dir.icons}/camera.svg"
-            while pgrep wf-recorder >/dev/null; do sleep 0.1; done
+            # Killing a busy encoder ruins the file, so only give up after 30s with nothing written
+            local output size last="" since=$SECONDS title='Ended capture'
+            output="$(<${dir.cache}/recorder.stopping)"
+            while [[ "$(printscreen_status)" == "video" ]]; do
+              size="$(stat -c %s "$output" 2>/dev/null || true)"
+              if [[ "$size" != "$last" ]]; then
+                last="$size"
+                since=$SECONDS
+              elif ((SECONDS - since >= 30)); then
+                pkill --signal SIGKILL --pidfile "$pidfile" wf-recorder || true
+                title='Recorder hung, file may be damaged'
+              fi
+              sleep 0.1
+            done
             wl-copy<${dir.cache}/recorder.stopping
             rm -f ${dir.cache}/recorder.stopping
-            notify-send 'Ended capture' "$(wl-paste)"  -i "${dir.icons}/camera.svg"
+            notify-send "$title" "$output" -i "${dir.icons}/camera.svg"
           fi
           pkill -RTMIN+8 waybar # toggle indicator
         }
@@ -124,16 +140,21 @@
                 mix="$(pactl load-module module-loopback source="$source" sink=printscreen latency_msec=30) $mix"
               done
               {
-                wf-recorder --geometry "$coords" ${wf.framerate} ${wf.codec} ${wf.params} --audio=printscreen.monitor -f "$output" || true
+                # Waiting for screen damage can block forever, leaving no video and a recorder that cannot stop
+                wf-recorder --no-damage --geometry "$coords" ${wf.framerate} ${wf.codec} ${wf.params} --audio=printscreen.monitor -f "$output" &
+                echo $! >"$pidfile"
+                pkill -RTMIN+8 waybar || true # toggle indicator
+                wait $! || true
+                rm -f "$pidfile"
+                pkill -RTMIN+8 waybar || true # toggle indicator
                 for module in $mix; do pactl unload-module "$module"; done
               } &
-              pkill -RTMIN+8 waybar # toggle indicator
             fi
           fi
         }
 
         printscreen_status() {
-          if [ -n "$(pgrep wf-recorder)" ]; then
+          if pgrep --pidfile "$pidfile" wf-recorder >/dev/null 2>&1; then
             echo "video"
           else
             echo ""
